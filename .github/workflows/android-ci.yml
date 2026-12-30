@@ -33,7 +33,7 @@ jobs:
           TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
           TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
           BRANCH_SLUG: hay-al-wafaa
-        run: gradle :composeApp:testDebugUnitTest --stacktrace
+        run: ./gradlew :composeApp:testDebugUnitTest --stacktrace
 
       - name: Assemble Debug APK
         env:
@@ -42,7 +42,7 @@ jobs:
           TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
           TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
           BRANCH_SLUG: hay-al-wafaa
-        run: gradle :composeApp:assembleDebug --stacktrace
+        run: ./gradlew :composeApp:assembleDebug --stacktrace
 
       - name: Verify Release R8 Build (Unsigned)
         env:
@@ -51,7 +51,7 @@ jobs:
           TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
           TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
           BRANCH_SLUG: hay-al-wafaa
-        run: gradle :composeApp:assembleRelease --stacktrace
+        run: ./gradlew :composeApp:assembleRelease --stacktrace
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4

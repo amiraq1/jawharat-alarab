@@ -29,4 +29,4 @@ jobs:
           TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
           TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
           BRANCH_SLUG: hay-al-wafaa
-        run: gradle :composeApp:linkDebugFrameworkIosSimulatorArm64 --stacktrace
+        run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --stacktrace
