@@ -1,4 +1,4 @@
-// Supabase Edge Function: place-order (v1.5 — Fail-Closed & Hardened)
+// Supabase Edge Function: place-order (v1.6 — Fail-Closed & Hardened)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
@@ -47,6 +47,12 @@ async function verifyCaptcha(
     console.error("TURNSTILE_SECRET_KEY is not configured while CAPTCHA_MODE=turnstile.");
     return { ok: false, status: 503, code: "CAPTCHA_MISCONFIGURED" };
   }
+  const expectedHost = Deno.env.get("TURNSTILE_ALLOWED_HOSTNAME");
+  if (!expectedHost) {
+    // Fail closed: never accept tokens for an unchecked hostname in production mode.
+    console.error("TURNSTILE_ALLOWED_HOSTNAME is not configured while CAPTCHA_MODE=turnstile.");
+    return { ok: false, status: 503, code: "CAPTCHA_MISCONFIGURED" };
+  }
   if (!token) {
     return { ok: false, status: 403, code: "CAPTCHA_REQUIRED" };
   }
@@ -65,8 +71,7 @@ async function verifyCaptcha(
     if (!data.success) {
       return { ok: false, status: 403, code: "CAPTCHA_FAILED" };
     }
-    const expectedHost = Deno.env.get("TURNSTILE_ALLOWED_HOSTNAME");
-    if (expectedHost && data.hostname !== expectedHost) {
+    if (data.hostname !== expectedHost) {
       return { ok: false, status: 403, code: "CAPTCHA_FAILED" };
     }
     return { ok: true, status: 200, code: "OK" };
@@ -105,6 +110,8 @@ async function sendTelegramAlert(text: string): Promise<boolean> {
         text,
         disable_web_page_preview: true,
       }),
+      // Never let a slow Telegram call delay the customer's order response.
+      signal: AbortSignal.timeout(5000),
     });
     return res.ok;
   } catch {
@@ -175,7 +182,10 @@ Deno.serve(async (req) => {
 
     if (error) {
       console.error("place_order RPC failed:", error.message);
-      return jsonResponse({ error: mapSqlError(error.message ?? "") }, 400);
+      const mapped = mapSqlError(error.message ?? "");
+      // Known validation codes are client errors; anything else is a server fault.
+      const status = mapped === "ORDER_REJECTED" ? 500 : 400;
+      return jsonResponse({ error: mapped }, status);
     }
 
     if (data?.notification_text) {
