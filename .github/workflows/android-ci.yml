@@ -1,0 +1,61 @@
+name: Android CI (Tests + Debug & Release R8 APK)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Run Unit Tests
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
+          BRANCH_SLUG: hay-al-wafaa
+        run: gradle :composeApp:testDebugUnitTest --stacktrace
+
+      - name: Assemble Debug APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
+          BRANCH_SLUG: hay-al-wafaa
+        run: gradle :composeApp:assembleDebug --stacktrace
+
+      - name: Verify Release R8 Build (Unsigned)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
+          BRANCH_SLUG: hay-al-wafaa
+        run: gradle :composeApp:assembleRelease --stacktrace
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jawharat-alarab-debug-apk
+          path: composeApp/build/outputs/apk/debug/*.apk
+          retention-days: 14

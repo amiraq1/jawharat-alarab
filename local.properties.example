@@ -1,0 +1,9 @@
+# Copy to local.properties (never commit real secrets)
+SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+SUPABASE_ANON_KEY=YOUR-SUPABASE-ANON-KEY
+BRANCH_SLUG=hay-al-wafaa
+# Cloudflare Turnstile Site Key & Base URL (must match Allowed Hostnames in Cloudflare)
+TURNSTILE_SITE_KEY=
+TURNSTILE_BASE_URL=https://jawharatalarab.app
+# Optional: set true ONLY for local dev builds when Edge Function uses CAPTCHA_MODE=disabled_dev_only
+# ALLOW_NO_TURNSTILE_DEV=true
