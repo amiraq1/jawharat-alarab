@@ -2,6 +2,9 @@ package iq.jawharatalarab
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -209,6 +213,14 @@ private fun HomeView(
                     CircularProgressIndicator()
                 }
             }
+        } else if (filtered.isEmpty()) {
+            item {
+                Text(
+                    text = "لا توجد نتائج مطابقة للبحث",
+                    color = MutedStone,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                )
+            }
         } else {
             items(filtered, key = { it.id }) { product ->
                 Card(
@@ -292,47 +304,52 @@ private fun ProductDetailView(
                 )
             }
         }
-        val previewImg = selectedVariant?.imageUrl?.takeIf { it.isNotBlank() } ?: product.mainImageUrl
-        if (previewImg.isNotBlank()) {
-            AsyncImage(
-                model = previewImg,
-                contentDescription = product.nameAr,
-                modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(16.dp))
-            )
-        }
-        if (!product.badgeAr.isNullOrBlank()) {
-            Text(product.badgeAr, color = EmeraldOk, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-        }
-        Text(product.nameAr, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(IqdFormatter.format(selectedVariant?.priceOverrideIqd ?: product.basePriceIqd), style = MaterialTheme.typography.titleLarge, color = GoldAccent, fontWeight = FontWeight.ExtraBold)
-            product.compareAtPriceIqd?.let { oldPrice ->
-                Text(IqdFormatter.format(oldPrice), color = MutedStone, textDecoration = TextDecoration.LineThrough)
+        // Scroll the details so small screens never clip the description or the CTA.
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            val previewImg = selectedVariant?.imageUrl?.takeIf { it.isNotBlank() } ?: product.mainImageUrl
+            if (previewImg.isNotBlank()) {
+                AsyncImage(
+                    model = previewImg,
+                    contentDescription = product.nameAr,
+                    modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(16.dp))
+                )
             }
-        }
-        Text(product.descriptionAr, color = MutedStone)
+            if (!product.badgeAr.isNullOrBlank()) {
+                Text(product.badgeAr, color = EmeraldOk, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+            }
+            Text(product.nameAr, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(IqdFormatter.format(selectedVariant?.priceOverrideIqd ?: product.basePriceIqd), style = MaterialTheme.typography.titleLarge, color = GoldAccent, fontWeight = FontWeight.ExtraBold)
+                product.compareAtPriceIqd?.let { oldPrice ->
+                    Text(IqdFormatter.format(oldPrice), color = MutedStone, textDecoration = TextDecoration.LineThrough)
+                }
+            }
+            Text(product.descriptionAr, color = MutedStone)
 
-        Text("اختر اللون والمقاس:", fontWeight = FontWeight.Bold)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(product.variants, key = { it.id }) { v ->
-                FilterChip(
-                    selected = v.id == selectedVariantId,
-                    enabled = v.stockQty > 0,
-                    onClick = { selectedVariantId = v.id },
-                    label = { Text("${v.colorNameAr} • ${v.sizeLabel}" + if (v.stockQty <= 0) " (نفذ)" else "") }
+            Text("اختر اللون والمقاس:", fontWeight = FontWeight.Bold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(product.variants, key = { it.id }) { v ->
+                    FilterChip(
+                        selected = v.id == selectedVariantId,
+                        enabled = v.stockQty > 0,
+                        onClick = { selectedVariantId = v.id },
+                        label = { Text("${v.colorNameAr} • ${v.sizeLabel}" + if (v.stockQty <= 0) " (نفذ)" else "") }
+                    )
+                }
+            }
+            selectedVariant?.let { v ->
+                Text(
+                    text = if (v.stockQty > 0) "الكمية المتاحة في فرع حي الوفاء: ${v.stockQty}" else "نفذت الكمية لهذا المقاس",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (v.stockQty > 0) EmeraldOk else Color(0xFFE11D48),
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
-        selectedVariant?.let { v ->
-            Text(
-                text = if (v.stockQty > 0) "الكمية المتاحة في فرع حي الوفاء: ${v.stockQty}" else "نفذت الكمية لهذا المقاس",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (v.stockQty > 0) EmeraldOk else Color(0xFFE11D48),
-                fontWeight = FontWeight.SemiBold
-            )
-        }
 
-        Spacer(Modifier.weight(1f))
         Button(
             onClick = { selectedVariant?.let(onAddToCart) },
             enabled = selectedVariant != null && selectedVariant.stockQty > 0,
@@ -444,10 +461,17 @@ private fun CheckoutView(
             }
         }
         item {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("الاسم الكامل") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("الاسم الكامل") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
         item {
-            OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("رقم الهاتف (07XXXXXXXXX)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                label = { Text("رقم الهاتف (07XXXXXXXXX)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         if (fulfillment == "delivery") {
             item {

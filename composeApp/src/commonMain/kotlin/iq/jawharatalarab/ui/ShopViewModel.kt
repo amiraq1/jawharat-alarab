@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,9 +86,13 @@ class ShopViewModel(
                     }
                     return@launch
                 }
-                val cats = repository.loadCategories()
-                val prods = repository.loadProducts(branch.id)
-                val areas = repository.loadDeliveryAreas(branch.id)
+                // Load the three catalog lists in parallel to cut startup latency.
+                val catsJob = async { repository.loadCategories() }
+                val prodsJob = async { repository.loadProducts(branch.id) }
+                val areasJob = async { repository.loadDeliveryAreas(branch.id) }
+                val cats = catsJob.await()
+                val prods = prodsJob.await()
+                val areas = areasJob.await()
                 _state.update {
                     it.copy(
                         isLoading = false,

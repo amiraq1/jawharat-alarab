@@ -1,6 +1,6 @@
 # جوهرة العرب — فرع حي الوفاء (Kotlin / Compose Multiplatform + Supabase)
 
-حزمة المشروع الأولي (الإصدار **v1.5 — جاهز للإطلاق**) لتطبيق تسوق **مول جوهرة العرب (فرع حي الوفاء - النجف الأشرف)** باستخدام **Kotlin / Compose Multiplatform** (Android أولاً + جاهزية iOS) و**Supabase**.
+حزمة المشروع الأولي (الإصدار **v1.6 — جاهز للإطلاق**) لتطبيق تسوق **مول جوهرة العرب (فرع حي الوفاء - النجف الأشرف)** باستخدام **Kotlin / Compose Multiplatform** (Android أولاً + جاهزية iOS) و**Supabase**.
 
 ## خطوات التشغيل السريع
 
@@ -35,5 +35,14 @@
    - `TURNSTILE_SITE_KEY` (إلزامي عند ضبط `SUPABASE_URL`؛ يفشل البناء تلقائياً إذا كان فارغاً إلا عند تمرير `ALLOW_NO_TURNSTILE_DEV=true`)
    - ويمكنك ضبط `TURNSTILE_BASE_URL` في **Variables → Actions** إذا اختلف نطاقك عن `https://jawharatalarab.app`.
 2. يشغّل `android-ci.yml` اختبارات الوحدة ويبني **Debug APK** و**Release APK (مع R8/ProGuard)** تلقائياً، ويمكن تشغيل `ios-ci.yml` يدوياً من تبويب Actions لبناء إطار iOS Simulator.
+3. المشروع يحتوي على Gradle Wrapper (`gradlew` / `gradlew.bat`) مثبّت على Gradle 8.10.2، فيمكن البناء محلياً بدون تثبيت Gradle:
+   ```bash
+   ./gradlew :composeApp:testDebugUnitTest
+   ./gradlew :composeApp:assembleDebug
+   ```
+   على Windows: `gradlew.bat :composeApp:assembleDebug`.
+
+### 3) تقارير المراجعة الهندسية
+راجع مجلد [`docs/`](docs/) للتقارير الكاملة (المعمارية، الأمان، الأداء، الاختبارات، خارطة الطريق، جاهزية الإطلاق).
 
 > **وضع تجريبي محلي (Demo Fallback):** إذا لم تضبط `SUPABASE_URL` بعد، يعمل التطبيق تلقائياً ببيانات تجريبية محلية لتجربة كامل الشاشات، وعند ربط Supabase لاحقاً تُمسح السلة والطلبات التجريبية تلقائياً.
