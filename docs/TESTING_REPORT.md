@@ -2,7 +2,7 @@
 
 ## What was actually executed
 
-Execution date: 2026-12-31, commit `51fcd0b` (after two compile fixes found by the first local build).
+Execution date: 2026-12-31, commits `51fcd0b` and `d2679a1`.
 
 | Check | Command / run | Result |
 |---|---|---|
@@ -11,11 +11,26 @@ Execution date: 2026-12-31, commit `51fcd0b` (after two compile fixes found by t
 | Local Release APK (R8) | `./gradlew :composeApp:assembleRelease` | **PASS** — `composeApp-release-unsigned.apk` (2.6 MB), R8 and lintVital passed |
 | Android CI (tests + Debug + Release R8) | GitHub Actions run 52911644359 (push of `51fcd0b`) | **PASS** — all steps green, Debug APK artifact uploaded |
 | iOS framework build | GitHub Actions run 52912329463 (`ios-ci.yml`, manual trigger, macos-15) | **PASS** — `linkDebugFrameworkIosSimulatorArm64` green |
-| Edge Function | `deno check` / deploy test | **Not run** — no Deno/CLI in this environment |
-| SQL migrations | applied to a database | **Not run** — no database access used (by policy) |
-| Device/E2E test | manual | **Not done** |
+| Release rebuild with `allowBackup=false` | `./gradlew :composeApp:assembleRelease` (commit `d2679a1`) | **PASS** — R8 and lintVital passed; merged manifest shows `allowBackup=false` |
+| Test-signed release APK | `apksigner sign` with a temporary key (not in repo), then `apksigner verify` | **PASS** — v2/v3 signatures verified; `composeApp-release-test-signed.apk` kept in build output for a phone test |
+| Edge Function syntax/type check | `deno check supabase/functions/place-order/index.ts` (Deno 2.9.10, temp download) | **PASS** — exit 0; `idempotency_key` is not sent |
+| SQL migrations + RPCs | PostgreSQL 16.4 (portable, temp) with small `auth`/`storage` stubs; 001 then 002 twice, then 001 again | **PASS** — found and fixed a migration bug (see below); re-runs clean |
+| DB behavior tests | `verify.sql` on that database | **PASS** — 7/7 (see below) |
+| Edge Function deploy/call | manual | **Not run** — no Supabase project for this app, no deploy |
+| Device/E2E test | manual | **Not done** — no Android device connected, no iPhone/Xcode run |
 
 The earlier queued Actions runs later started. The queue was slow, not disabled. Two Dependabot PR runs (52862780793, 52864548896) failed before these compile fixes; they must be re-run or rebased after the fix.
+
+DB test found a real migration bug: `products.slug TEXT UNIQUE` creates constraint `products_slug_key`, then the idempotency guard `ALTER TABLE products ADD CONSTRAINT products_slug_key` throws SQLSTATE `42P07` (`duplicate_table`), which `WHEN duplicate_object` does not catch. So `001_initial_schema.sql` failed on a fresh database at that line. Fixed in `001` and `002` by catching `duplicate_object OR duplicate_table` (same for `delivery_areas_branch_name_key`).
+
+DB tests that passed after the fix (plain PostgreSQL 16 with minimal `auth`/`storage` stubs, not a live Supabase instance):
+1. `place_order` creates the order, total = 132,000 IQD (2 × 65,000 + 2,000 delivery), stock 8 → 6.
+2. Same `request_id` twice returns the same order and does not deduct stock again.
+3. Zero-stock variant is rejected with `INSUFFICIENT_STOCK`.
+4. Cancelling the order restores stock 6 → 8.
+5. `place_order` EXECUTE: `anon` = false, `authenticated` = false, `service_role` = true.
+6. `anon` cannot read `orders` (permission denied).
+7. `get_order_by_token` returns status for a valid token and `NULL` for an unknown code.
 
 Two compile errors were found and fixed by the first local build:
 - `ShopRepository.kt`: `decodeAs<JsonObject?>()` failed because the type argument must be non-null. Now decodes to `JsonElement` and casts to `JsonObject`.
@@ -48,9 +63,9 @@ Total: **10 unit tests**. They compile against `commonTest`; Android runs them o
 | Area | Status |
 |---|---|
 | Checkout validation (invalid phone, missing area, short address) | No unit tests |
-| Idempotency: same `request_id` twice returns the same order | No SQL test |
-| `place_order` stock race, limits, invalid area | No SQL test |
-| Edge Function validation and error mapping | No tests |
+| Idempotency: same `request_id` twice returns the same order | Tested on local PostgreSQL (not on live Supabase) |
+| `place_order` stock race, limits, invalid area | Local test covers zero stock only; limits/invalid area not tested |
+| Edge Function validation and error mapping | No tests; `deno check` only |
 | Turnstile widget (Android WebView / iOS WKWebView) | No tests; needs instrumentation |
 | UI / Compose | No UI tests |
 | RLS policies | No tests; verify with README query |
@@ -67,8 +82,8 @@ All three pass at commit `51fcd0b`.
 
 ## Remaining gaps to close
 
-1. No device run yet for Turnstile and checkout.
-2. Edge Function (`place-order`) has no `deno check`, no tests and no deploy test.
-3. SQL migrations and RPCs have no database test. Run the README privilege query on the real project.
-4. Dependabot PRs need a re-run after the compile fix.
+1. No device run yet: Android release APK (`composeApp-release-test-signed.apk`) and iPhone/Xcode run.
+2. Edge Function (`place-order`) has no tests and no deploy test.
+3. SQL tests ran on plain PostgreSQL with stubs; run the README privilege query on the real Supabase project.
+4. Dependabot PRs 3 and 4 were rebased with `@dependabot rebase`; check the new runs.
 5. Deprecation warnings for GitHub Actions versions (Node 20, `setup-java@v4`).

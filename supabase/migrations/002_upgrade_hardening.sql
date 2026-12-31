@@ -10,12 +10,12 @@ ALTER TABLE products ALTER COLUMN main_image_url SET DEFAULT '';
 
 DO $$ BEGIN
   ALTER TABLE products ADD CONSTRAINT products_slug_key UNIQUE (slug);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 ALTER TABLE delivery_areas DROP CONSTRAINT IF EXISTS delivery_areas_branch_id_name_ar_key;
 DO $$ BEGIN
   ALTER TABLE delivery_areas ADD CONSTRAINT delivery_areas_branch_name_key UNIQUE (branch_id, name_ar);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 -- 2. Restrict shared product-images storage writes to admins (matches admin_manage_products)
 DROP POLICY IF EXISTS "staff_upload_product_images" ON storage.objects;

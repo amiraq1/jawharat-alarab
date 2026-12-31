@@ -126,7 +126,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS slug TEXT;
 ALTER TABLE products ALTER COLUMN main_image_url SET DEFAULT '';
 DO $$ BEGIN
   ALTER TABLE products ADD CONSTRAINT products_slug_key UNIQUE (slug);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 CREATE INDEX IF NOT EXISTS idx_products_category_active ON products(category_id, is_active);
 
@@ -173,7 +173,7 @@ CREATE TABLE IF NOT EXISTS delivery_areas (
 ALTER TABLE delivery_areas DROP CONSTRAINT IF EXISTS delivery_areas_branch_id_name_ar_key;
 DO $$ BEGIN
   ALTER TABLE delivery_areas ADD CONSTRAINT delivery_areas_branch_name_key UNIQUE (branch_id, name_ar);
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 -- 9. Order Sequence & Orders
 CREATE SEQUENCE IF NOT EXISTS order_code_seq START 1001;
