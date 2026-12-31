@@ -11,6 +11,7 @@ import io.ktor.http.isSuccess
 import iq.jawharatalarab.core.config.AppConfig
 import iq.jawharatalarab.core.network.SupabaseFactory
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -129,14 +130,14 @@ class ShopRepository : ShopDataSource {
     override suspend fun refreshOrderStatus(orderCode: String, trackingToken: String): Result<String?> {
         val sb = client ?: return Result.success(null)
         return runCatching {
-            val obj = sb.postgrest.rpc(
+            val raw = sb.postgrest.rpc(
                 function = "get_order_by_token",
                 parameters = buildJsonObject {
                     put("p_order_code", orderCode)
                     put("p_tracking_token", trackingToken)
                 }
-            ).decodeAs<JsonObject?>()
-            obj?.get("status")?.jsonPrimitive?.content
+            ).decodeAs<JsonElement>()
+            (raw as? JsonObject)?.get("status")?.jsonPrimitive?.content
         }
     }
 }

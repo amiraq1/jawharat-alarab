@@ -101,7 +101,7 @@ class ShopViewModelTest {
         store.ensureDataMode("demo")
         store.saveOrders(listOf(SavedOrderRef("JA-DEMO-1", "t", 1000, "pending", "9647800000000", "txt")))
         store.ensureDataMode("supabase")
-        assertTrue(store.loadOrders().isEmpty())
+        assertTrue(store.loadSavedOrders().isEmpty())
         assertTrue(store.loadCart().isEmpty())
     }
 
