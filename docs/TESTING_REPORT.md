@@ -2,16 +2,26 @@
 
 ## What was actually executed
 
+Execution date: 2026-12-31, commit `51fcd0b` (after two compile fixes found by the first local build).
+
 | Check | Command / run | Result |
 |---|---|---|
-| Android CI (tests + Debug + Release R8) | GitHub Actions run 52819574195 (push of `93dff4e`) | **Not executed** — stayed `queued` for more than 30 minutes; likely an Actions runner/minutes issue on the account |
-| iOS framework build | `ios-ci.yml` (manual trigger) | **Not executed** |
-| Local Gradle build | `./gradlew :composeApp:testDebugUnitTest` | **Not run** — no local Gradle before this pass; wrapper added but no build was executed here |
+| Local unit tests | `./gradlew :composeApp:testDebugUnitTest` (Windows, JDK 17, Gradle 8.10.2) | **PASS** — 10/10 tests, 0 failures, 0 errors |
+| Local Debug APK | `./gradlew :composeApp:assembleDebug` | **PASS** — `composeApp-debug.apk` built |
+| Local Release APK (R8) | `./gradlew :composeApp:assembleRelease` | **PASS** — `composeApp-release-unsigned.apk` (2.6 MB), R8 and lintVital passed |
+| Android CI (tests + Debug + Release R8) | GitHub Actions run 52911644359 (push of `51fcd0b`) | **PASS** — all steps green, Debug APK artifact uploaded |
+| iOS framework build | GitHub Actions run 52912329463 (`ios-ci.yml`, manual trigger, macos-15) | **PASS** — `linkDebugFrameworkIosSimulatorArm64` green |
 | Edge Function | `deno check` / deploy test | **Not run** — no Deno/CLI in this environment |
 | SQL migrations | applied to a database | **Not run** — no database access used (by policy) |
 | Device/E2E test | manual | **Not done** |
 
-No test result is reported as passing. The table above is the full evidence.
+The earlier queued Actions runs later started. The queue was slow, not disabled. Two Dependabot PR runs (52862780793, 52864548896) failed before these compile fixes; they must be re-run or rebased after the fix.
+
+Two compile errors were found and fixed by the first local build:
+- `ShopRepository.kt`: `decodeAs<JsonObject?>()` failed because the type argument must be non-null. Now decodes to `JsonElement` and casts to `JsonObject`.
+- `ShopViewModelTest.kt`: called `loadOrders()`, but the method is `loadSavedOrders()`.
+
+Note: Actions emits deprecation warnings for Node.js 20 (`actions/checkout@v4`, `actions/setup-java@v4`, `actions/upload-artifact@v4`, `gradle/actions/setup-gradle@v4`) and for `setup-java@v4`. These do not fail the build today.
 
 ## Static inventory of tests (by reading)
 
@@ -45,18 +55,20 @@ Total: **10 unit tests**. They compile against `commonTest`; Android runs them o
 | UI / Compose | No UI tests |
 | RLS policies | No tests; verify with README query |
 
-## How to run once a runner is available
+## How to re-run
 
 ```
-./gradlew :composeApp:testDebugUnitTest            # JVM unit tests
+./gradlew :composeApp:testDebugUnitTest            # JVM unit tests (10 tests)
 ./gradlew :composeApp:assembleDebug                # Debug APK
 ./gradlew :composeApp:assembleRelease              # R8 release APK
 ```
 
-Expected: 10 tests, all passing on the code as reviewed. This expectation is **unverified**.
+All three pass at commit `51fcd0b`.
 
-## Blockers to a trustworthy test gate
+## Remaining gaps to close
 
-1. GitHub Actions must actually start for this repository. The Account Actions quota/billing page is the likely cause; `actions/billing` API returned 404 for the token.
-2. iOS needs a macOS runner and a manual workflow run.
-3. A real device run is required for Turnstile and checkout.
+1. No device run yet for Turnstile and checkout.
+2. Edge Function (`place-order`) has no `deno check`, no tests and no deploy test.
+3. SQL migrations and RPCs have no database test. Run the README privilege query on the real project.
+4. Dependabot PRs need a re-run after the compile fix.
+5. Deprecation warnings for GitHub Actions versions (Node 20, `setup-java@v4`).
