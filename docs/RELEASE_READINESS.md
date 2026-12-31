@@ -10,11 +10,11 @@ Assessment date: 2026-12-31. Version: v1.6 plus this pass's hardening (commit `d
 | 2. Architecture and code quality | PASS | Small layered codebase; findings are minor (see ARCHITECTURE_AUDIT); compiles on Android and iOS |
 | 3. Functional correctness | PARTIAL | Builds pass, 10/10 unit tests pass, CI green; no device run and no live backend call |
 | 4. Security verification | PASS (static) | Fail-closed Turnstile incl. hostname, service-role-only RPC, RLS reviewed; open items S2/S3/S6 are low-to-medium with mitigations |
-| 5. Database integrity | PASS (local DB) | Constraints, indexes, atomic RPC, status trigger reviewed; migrations applied to PostgreSQL 16 with auth/storage stubs and 7 behavior checks passed (see TESTING_REPORT). Live Supabase DB not inspected |
+| 5. Database integrity | PASS (local DB) | Constraints, indexes, atomic RPC, status trigger reviewed; migrations applied to PostgreSQL 16 with auth/storage stubs, 7 behavior checks and 4 concurrency checks (last-item race, same `request_id` race, double cancel, execute privileges) passed (see TESTING_REPORT). Live Supabase DB not inspected |
 | 6. Responsive design | NOT VERIFIED | Layout checked by code only; small-screen clipping fixed; no screenshots |
 | 7. Performance verification | NOT VERIFIED | Parallel load change made; no measurement |
 | 8. SEO and accessibility | N/A / PARTIAL | App has no SEO surface; accessibility gaps listed (contrast U4, no TalkBack test) |
-| 9. Automated tests | PASS | `./gradlew :composeApp:testDebugUnitTest`: 10/10 pass; Android CI run 52911644359 green |
+| 9. Automated tests | PASS | `./gradlew :composeApp:testDebugUnitTest`: 10/10 pass; Android CI runs 52911644359 and 52915690410 green |
 | 10. Production build and deployment | PASS (build) | Debug APK and unsigned R8 release APK built locally and in CI; iOS simulator framework built (run 52912329463). Test-signed release APK verified with `apksigner` and not installed on a phone yet. Store keystore and upload are not done |
 
 ## Blocking items before production
