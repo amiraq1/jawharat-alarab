@@ -1,0 +1,113 @@
+name: Supabase SQL & Edge Function CI
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/supabase-ci.yml'
+  push:
+    branches: [main, web-v2.2, feat/server-price-guard]
+    paths:
+      - 'supabase/**'
+
+jobs:
+  sql-and-edge-verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: jawharat_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install psql client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Bootstrap Supabase roles & storage stub
+        env:
+          PGPASSWORD: testpassword
+        run: |
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 << 'SQL'
+          DO $$ BEGIN CREATE ROLE anon NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+          DO $$ BEGIN CREATE ROLE authenticated NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+          DO $$ BEGIN CREATE ROLE service_role NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+          CREATE SCHEMA IF NOT EXISTS auth;
+          CREATE TABLE IF NOT EXISTS auth.users (id UUID PRIMARY KEY);
+          CREATE OR REPLACE FUNCTION auth.uid() RETURNS UUID LANGUAGE sql STABLE AS $$ SELECT NULL::UUID $$;
+          CREATE SCHEMA IF NOT EXISTS storage;
+          CREATE TABLE IF NOT EXISTS storage.buckets (
+            id TEXT PRIMARY KEY, name TEXT, public BOOLEAN, file_size_limit BIGINT, allowed_mime_types TEXT[]
+          );
+          CREATE TABLE IF NOT EXISTS storage.objects (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id TEXT, name TEXT
+          );
+          ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+          SQL
+
+      - name: Apply migrations 001 -> 002 -> 003
+        env:
+          PGPASSWORD: testpassword
+        run: |
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/migrations/001_initial_schema.sql
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/migrations/002_upgrade_hardening.sql
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/migrations/003_price_guard.sql
+
+      - name: Run price-guard & privilege assertions
+        env:
+          PGPASSWORD: testpassword
+        run: |
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_price_guard.sql
+
+      - name: Verify place_order locks the product price until commit
+        env:
+          PGPASSWORD: testpassword
+        run: |
+          python3 - << 'PY'
+          import subprocess, time
+          psql = ["psql", "-h", "localhost", "-U", "postgres", "-d", "jawharat_test", "-v", "ON_ERROR_STOP=1", "-At"]
+          def query(sql):
+              return subprocess.run(psql + ["-c", sql], capture_output=True, text=True)
+          row = query("SELECT pv.id, pv.product_id FROM product_variants pv "
+                      "JOIN products p ON p.id = pv.product_id JOIN branches b ON b.id = pv.branch_id "
+                      "WHERE b.slug = 'hay-al-wafaa' AND pv.is_active AND p.is_active AND pv.stock_qty >= 1 "
+                      "ORDER BY pv.id LIMIT 1").stdout.strip()
+          assert row, "No variant with stock to test"
+          variant_id, product_id = row.split("|")
+          # Session 1: call the real function, then keep the transaction open and roll it back
+          s1 = subprocess.Popen(psql + ["-c",
+              "BEGIN; SELECT place_order(gen_random_uuid(), 'hay-al-wafaa', 'lock test', '07801234567', "
+              "'pickup', NULL, '', jsonb_build_array(jsonb_build_object('variant_id', '" + variant_id + "', 'qty', 1))); "
+              "SELECT pg_sleep(5); ROLLBACK;"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+          for _ in range(40):
+              if query("SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep'").stdout.strip() == "1":
+                  break
+              time.sleep(0.1)
+          else:
+              raise SystemExit("Session 1 never reached pg_sleep")
+          # Session 2: the price update must be blocked by the function's lock
+          s2 = query("SET lock_timeout = '500ms'; UPDATE products SET base_price_iqd = base_price_iqd "
+                     "WHERE id = '" + product_id + "'")
+          out1, err1 = s1.communicate(timeout=20)
+          assert s1.returncode == 0, f"Session 1 failed: {err1}"
+          assert s2.returncode != 0 and "lock timeout" in s2.stderr, f"Price UPDATE was NOT blocked: {s2.stderr}"
+          print("CONCURRENCY_LOCK_PROOF_OK")
+          PY
+
+      - name: Setup Deno & type-check place-order Edge Function
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run deno check on place-order/index.ts
+        run: deno check supabase/functions/place-order/index.ts
