@@ -1,0 +1,10 @@
+{
+  "name": "مول جوهرة العرب — فرع حي الوفاء",
+  "short_name": "جوهرة العرب",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#12161E",
+  "dir": "rtl",
+  "lang": "ar"
+}
