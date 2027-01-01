@@ -41,6 +41,23 @@ data class ShopUiState(
     val snackbarMessage: String? = null
 )
 
+private data class CartReconcile(
+    val cart: List<CartItem>,
+    val availabilityChanged: Boolean,
+    val priceChanged: Boolean
+) {
+    val changed: Boolean get() = availabilityChanged || priceChanged
+
+    fun messageAr(includeFee: Boolean): String = when {
+        availabilityChanged && (priceChanged || includeFee) ->
+            "تغيّر السعر والتوفر في السلة. راجع المجموع الجديد ثم أكّد الطلب من جديد."
+        availabilityChanged ->
+            "تغيّر التوفر في السلة وحدّثنا الكميات. راجع المجموع ثم أكّد الطلب من جديد."
+        else ->
+            "تغيّر السعر أو رسوم التوصيل. راجع المجموع الجديد ثم أكّد الطلب من جديد."
+    }
+}
+
 class ShopViewModel(
     private val repository: ShopDataSource = ShopRepository(),
     private val localStore: LocalStore = LocalStore(),
@@ -69,6 +86,47 @@ class ShopViewModel(
         scope.cancel()
     }
 
+    /** Rebuilds the saved cart from fresh catalog data (price, name, stock). */
+    private fun reconcileCart(cart: List<CartItem>, products: List<ProductDto>): CartReconcile {
+        var availabilityChanged = false
+        var priceChanged = false
+        val updated = cart.mapNotNull { item ->
+            val match = products.firstNotNullOfOrNull { p ->
+                p.variants.firstOrNull { it.id == item.variantId }?.let { v -> p to v }
+            }
+            if (match == null || match.second.stockQty <= 0) {
+                availabilityChanged = true
+                return@mapNotNull null
+            }
+            val (product, variant) = match
+            val freshPrice = variant.priceOverrideIqd ?: product.basePriceIqd
+            val freshName = product.nameAr
+            val freshMax = variant.stockQty
+            val freshQty = item.qty.coerceAtMost(minOf(freshMax, 20))
+            if (freshQty != item.qty) availabilityChanged = true
+            if (freshPrice != item.unitPriceIqd) priceChanged = true
+            item.copy(
+                productNameAr = freshName,
+                unitPriceIqd = freshPrice,
+                maxStock = freshMax,
+                qty = freshQty
+            )
+        }
+        // A name change alone does not need a price/stock review, but keep it stored.
+        return CartReconcile(updated, availabilityChanged, priceChanged)
+    }
+
+    private fun cartSubtotal(cart: List<CartItem>): Int = cart.sumOf { it.unitPriceIqd * it.qty }
+
+    private fun deliveryFee(
+        areas: List<DeliveryAreaDto>,
+        fulfillment: String,
+        areaId: String?
+    ): Int {
+        if (fulfillment != "delivery") return 0
+        return areas.firstOrNull { it.id == areaId }?.feeIqd ?: 0
+    }
+
     fun loadInitialData() {
         scope.launch {
             _state.update { it.copy(isLoading = true) }
@@ -93,13 +151,20 @@ class ShopViewModel(
                 val cats = catsJob.await()
                 val prods = prodsJob.await()
                 val areas = areasJob.await()
-                _state.update {
-                    it.copy(
+                _state.update { cur ->
+                    val reconciled = reconcileCart(cur.cart, prods)
+                    if (reconciled.changed) localStore.saveCart(reconciled.cart)
+                    cur.copy(
                         isLoading = false,
                         activeBranch = branch,
                         categories = cats,
                         products = prods,
-                        deliveryAreas = areas
+                        deliveryAreas = areas,
+                        cart = reconciled.cart,
+                        pendingRequestId = if (reconciled.changed) generateRequestId() else cur.pendingRequestId,
+                        snackbarMessage = if (reconciled.changed) {
+                            reconciled.messageAr(includeFee = false)
+                        } else cur.snackbarMessage
                     )
                 }
             }.onFailure {
@@ -265,20 +330,68 @@ class ShopViewModel(
             return
         }
 
-        val request = PlaceOrderRequest(
-            requestId = cur.pendingRequestId,
-            turnstileToken = turnstileToken,
-            branchSlug = AppConfig.BRANCH_SLUG,
-            customerName = customerName.trim(),
-            customerPhone = IqdFormatter.normalizeIraqiPhone(customerPhone),
-            fulfillment = fulfillment,
-            deliveryAreaId = if (fulfillment == "delivery") deliveryAreaId else null,
-            addressNote = addressNote.trim(),
-            items = cur.cart.map { OrderItemPayload(it.variantId, it.qty) }
-        )
-
         scope.launch {
             _state.update { it.copy(isSubmittingOrder = true) }
+
+            // The server is the price authority. Re-check the catalog and delivery fee
+            // before sending, so the customer never confirms a total that is already stale.
+            val preflight = runCatching {
+                val branch = _state.value.activeBranch ?: repository.loadActiveBranch()
+                    ?: throw IllegalStateException("BRANCH_NOT_FOUND")
+                val products = repository.loadProducts(branch.id)
+                val areas = repository.loadDeliveryAreas(branch.id)
+                Triple(branch, products, areas)
+            }
+            if (preflight.isFailure) {
+                _state.update {
+                    it.copy(
+                        isSubmittingOrder = false,
+                        turnstileResetNonce = it.turnstileResetNonce + 1,
+                        snackbarMessage = "تعذّر التحقق من الأسعار والمخزون، تحقق من الاتصال وأعد المحاولة"
+                    )
+                }
+                return@launch
+            }
+            val (branch, freshProducts, freshAreas) = preflight.getOrThrow()
+            val latest = _state.value
+            val reconciled = reconcileCart(latest.cart, freshProducts)
+            val oldFee = deliveryFee(latest.deliveryAreas, fulfillment, deliveryAreaId)
+            val newFee = deliveryFee(freshAreas, fulfillment, deliveryAreaId)
+            val feeChanged = oldFee != newFee
+
+            if (reconciled.changed || feeChanged) {
+                if (reconciled.changed) localStore.saveCart(reconciled.cart)
+                _state.update {
+                    it.copy(
+                        isSubmittingOrder = false,
+                        activeBranch = branch,
+                        products = freshProducts,
+                        deliveryAreas = freshAreas,
+                        cart = reconciled.cart,
+                        pendingRequestId = if (reconciled.changed) generateRequestId() else it.pendingRequestId,
+                        snackbarMessage = reconciled.messageAr(includeFee = feeChanged)
+                    )
+                }
+                return@launch
+            }
+
+            val displayedTotal = cartSubtotal(reconciled.cart) + newFee
+            val request = PlaceOrderRequest(
+                requestId = latest.pendingRequestId,
+                turnstileToken = turnstileToken,
+                branchSlug = AppConfig.BRANCH_SLUG,
+                customerName = customerName.trim(),
+                customerPhone = IqdFormatter.normalizeIraqiPhone(customerPhone),
+                fulfillment = fulfillment,
+                deliveryAreaId = if (fulfillment == "delivery") deliveryAreaId else null,
+                addressNote = addressNote.trim(),
+                items = reconciled.cart.map { OrderItemPayload(it.variantId, it.qty) }
+            )
+
+            _state.update {
+                it.copy(activeBranch = branch, products = freshProducts, deliveryAreas = freshAreas)
+            }
+
             runCatching {
                 repository.placeOrder(request)
             }.onSuccess { res ->
@@ -293,6 +406,7 @@ class ShopViewModel(
                 val updatedOrders = listOf(saved) + _state.value.savedOrders
                 localStore.saveOrders(updatedOrders)
                 localStore.saveCart(emptyList())
+                val totalChanged = res.totalIqd != displayedTotal
                 _state.update {
                     it.copy(
                         isSubmittingOrder = false,
@@ -302,7 +416,11 @@ class ShopViewModel(
                         activeTab = AppTab.ORDERS,
                         pendingRequestId = generateRequestId(),
                         turnstileResetNonce = it.turnstileResetNonce + 1,
-                        snackbarMessage = "تم تأكيد الطلب #${res.orderCode}"
+                        snackbarMessage = if (totalChanged) {
+                            "تم تسجيل الطلب #${res.orderCode} بإجمالي ${IqdFormatter.format(res.totalIqd)}، وهو يختلف عن المعروض. تواصل مع الفرع."
+                        } else {
+                            "تم تأكيد الطلب #${res.orderCode}"
+                        }
                     )
                 }
             }.onFailure { err ->
