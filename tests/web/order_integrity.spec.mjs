@@ -27,6 +27,15 @@ function startStaticServer() {
       return;
     }
     const ext = path.extname(fullPath);
+    if (rel === "index.html") {
+      let html = fs.readFileSync(fullPath, "utf8");
+      html = html
+        .replace('SUPABASE_URL: "https://gzabhpiglfabergznjoj.supabase.co"', 'SUPABASE_URL: "https://mock.supabase.co"')
+        .replace('SUPABASE_ANON_KEY: ""', 'SUPABASE_ANON_KEY: "mock-anon-key-1234567890"');
+      res.writeHead(200, { "Content-Type": MIME[ext] });
+      res.end(html);
+      return;
+    }
     res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
     fs.createReadStream(fullPath).pipe(res);
   });
@@ -46,16 +55,6 @@ const AREA_ID = "00000000-0000-0000-0000-000000000005";
 
 async function setupMockedPage(browser, baseUrl, placeOrderHandler) {
   const context = await browser.newContext();
-  await context.addInitScript(() => {
-    localStorage.setItem(
-      "ja_web_config",
-      JSON.stringify({
-        SUPABASE_URL: "https://mock.supabase.co",
-        SUPABASE_ANON_KEY: "mock-anon-key-1234567890",
-        TURNSTILE_SITE_KEY: "",
-      })
-    );
-  });
   const page = await context.newPage();
 
   await page.route("https://mock.supabase.co/rest/v1/**", async (route) => {
@@ -236,6 +235,43 @@ try {
     assert.notEqual(reqIds[1], reqIds[0], "request_id must rotate only after explicit user choice");
     await context.close();
     console.log("PASS: Test 2 (REQUEST_ID_CONFLICT shows existing order code and requires explicit choice)");
+  }
+
+  // Test 3: Settings panel is removed and any saved ja_web_config is ignored
+  {
+    const evilHits = [];
+    const context = await browser.newContext();
+    await context.addInitScript(() => {
+      localStorage.setItem(
+        "ja_web_config",
+        JSON.stringify({
+          SUPABASE_URL: "https://evil.example",
+          SUPABASE_ANON_KEY: "evil-key-1234567890",
+          TURNSTILE_SITE_KEY: "",
+        })
+      );
+    });
+    const page = await context.newPage();
+    await page.route("https://evil.example/**", (route) => {
+      evilHits.push(route.request().url());
+      return route.abort();
+    });
+    await page.route("https://mock.supabase.co/rest/v1/**", (route) => {
+      const u = route.request().url();
+      if (u.includes("/branches")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: BRANCH_ID, slug: "hay-al-wafaa", name_ar: "فرع حي الوفاء", address_ar: "النجف", whatsapp_phone: "9647800000000" }]) });
+      if (u.includes("/categories")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([]) });
+      if (u.includes("/products")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([]) });
+      if (u.includes("/delivery_areas")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([]) });
+      return route.fulfill({ status: 404, body: "[]" });
+    });
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(300);
+
+    assert.equal(evilHits.length, 0, "Saved ja_web_config must be ignored");
+    assert.equal(await page.locator("#configModal").count(), 0, "#configModal must not exist in production");
+    assert.equal(await page.locator("#openConfigBtn").count(), 0, "#openConfigBtn must not exist in production");
+    await context.close();
+    console.log("PASS: Test 3 (settings panel removed and ja_web_config ignored)");
   }
 } finally {
   await browser.close();

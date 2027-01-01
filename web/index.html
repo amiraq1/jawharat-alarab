@@ -47,9 +47,7 @@
         <span id="statusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
         <span>فرع حي الوفاء — شارع المطار، النجف الأشرف • الدفع نقداً عند الاستلام</span>
       </div>
-      <button id="openConfigBtn" type="button" class="underline decoration-amber-400/70 hover:text-amber-300 transition font-semibold">
-        <span id="modeBadgeText">وضع المعاينة المحلي — ربط Supabase</span>
-      </button>
+      <span id="modeBadgeText" class="text-stone-300 font-semibold">وضع المعاينة المحلي</span>
     </div>
   </div>
 
@@ -217,9 +215,6 @@
         <div>النجف الأشرف • حي الوفاء • شارع المطار</div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <button id="footerConfigBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 font-bold transition">
-          إعدادات الربط الحي (Supabase)
-        </button>
         <button id="footerReloadBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition">
           تحديث الكتالوج
         </button>
@@ -343,40 +338,6 @@
         </div>
       </div>
       <div id="listModalBody" class="p-5 space-y-3"></div>
-    </div>
-  </div>
-
-  <!-- Live Backend Configuration Modal -->
-  <div id="configModal" role="dialog" aria-modal="true" aria-label="إعدادات الربط الحي" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-stone-200 overflow-hidden">
-      <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
-        <h2 class="font-extrabold text-base">إعدادات الربط الحي (Supabase + Turnstile)</h2>
-        <button id="closeConfigBtn" type="button" aria-label="إغلاق الإعدادات" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
-      </div>
-      <form id="configForm" class="p-5 space-y-3.5 text-sm">
-        <p class="text-xs text-stone-600 leading-relaxed">
-          لربط الموقع بمشروع Supabase الحي (<code>gzabhpiglfabergznjoj</code>) أدخل المفاتيح العامة فقط. في حال انقطاع الاتصال لاحقاً يُوقف تأكيد الطلب تلقائياً (Fail-Closed).
-        </p>
-        <div class="space-y-1">
-          <label for="cfgUrl" class="block text-xs font-bold text-stone-700">SUPABASE_URL</label>
-          <input id="cfgUrl" type="url" dir="ltr" placeholder="https://gzabhpiglfabergznjoj.supabase.co"
-            class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-left" />
-        </div>
-        <div class="space-y-1">
-          <label for="cfgAnon" class="block text-xs font-bold text-stone-700">SUPABASE_ANON_KEY (مفتاح عام)</label>
-          <input id="cfgAnon" type="text" dir="ltr" placeholder="eyJhbGciOi..."
-            class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-left" />
-        </div>
-        <div class="space-y-1">
-          <label for="cfgTurnstile" class="block text-xs font-bold text-stone-700">TURNSTILE_SITE_KEY (مفتاح عام)</label>
-          <input id="cfgTurnstile" type="text" dir="ltr" placeholder="0x4AAAAAAA..."
-            class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-left" />
-        </div>
-        <div class="flex gap-2 pt-2">
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#12161E] text-white font-extrabold text-xs">حفظ وتفعيل الربط الحي</button>
-          <button id="clearConfigBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs">وضع المعاينة</button>
-        </div>
-      </form>
     </div>
   </div>
 
@@ -591,12 +552,13 @@
         .replace(/"/g, "&quot;");
     }
 
-    const savedCfg = safeStore.get("ja_web_config", null);
+    // Ignore any legacy ja_web_config in localStorage so untrusted storage cannot override endpoints.
+    safeStore.remove("ja_web_config");
     const state = {
       config: {
-        SUPABASE_URL: (savedCfg && savedCfg.SUPABASE_URL) || DEFAULT_CONFIG.SUPABASE_URL,
-        SUPABASE_ANON_KEY: (savedCfg && savedCfg.SUPABASE_ANON_KEY) || DEFAULT_CONFIG.SUPABASE_ANON_KEY,
-        TURNSTILE_SITE_KEY: (savedCfg && savedCfg.TURNSTILE_SITE_KEY) || DEFAULT_CONFIG.TURNSTILE_SITE_KEY,
+        SUPABASE_URL: DEFAULT_CONFIG.SUPABASE_URL,
+        SUPABASE_ANON_KEY: DEFAULT_CONFIG.SUPABASE_ANON_KEY,
+        TURNSTILE_SITE_KEY: DEFAULT_CONFIG.TURNSTILE_SITE_KEY,
         BRANCH_SLUG: DEFAULT_CONFIG.BRANCH_SLUG
       },
       // Strict separation: configuredLive = credentials exist; isLive = live catalog verified; connectionFailed = fail-closed outage
@@ -1438,15 +1400,8 @@ function renderBadges() {
       }
     }
 
-    function openConfigModal() {
-      document.getElementById("cfgUrl").value = state.config.SUPABASE_URL;
-      document.getElementById("cfgAnon").value = state.config.SUPABASE_ANON_KEY;
-      document.getElementById("cfgTurnstile").value = state.config.TURNSTILE_SITE_KEY;
-      document.getElementById("configModal").classList.remove("hidden");
-    }
-
     function closeTopmostModal() {
-      const ids = ["configModal", "checkoutModal", "productModal", "listModal", "cartDrawer"];
+      const ids = ["checkoutModal", "productModal", "listModal", "cartDrawer"];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (!el.classList.contains("hidden")) {
@@ -1589,28 +1544,7 @@ function renderBadges() {
     document.getElementById("areaSelect").addEventListener("change", (e) => { state.selectedAreaId = e.target.value; updateCheckoutSummary(); });
     document.getElementById("checkoutForm").addEventListener("submit", handleOrderSubmit);
 
-    document.getElementById("openConfigBtn").addEventListener("click", openConfigModal);
-    document.getElementById("footerConfigBtn").addEventListener("click", openConfigModal);
-    document.getElementById("closeConfigBtn").addEventListener("click", () => document.getElementById("configModal").classList.add("hidden"));
     document.getElementById("footerReloadBtn").addEventListener("click", loadCatalog);
-
-    document.getElementById("configForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      state.config.SUPABASE_URL = document.getElementById("cfgUrl").value.trim();
-      state.config.SUPABASE_ANON_KEY = document.getElementById("cfgAnon").value.trim();
-      state.config.TURNSTILE_SITE_KEY = document.getElementById("cfgTurnstile").value.trim();
-      safeStore.set("ja_web_config", state.config);
-      document.getElementById("configModal").classList.add("hidden");
-      loadCatalog();
-    });
-
-    document.getElementById("clearConfigBtn").addEventListener("click", () => {
-      state.config.SUPABASE_ANON_KEY = "";
-      state.config.TURNSTILE_SITE_KEY = "";
-      safeStore.set("ja_web_config", state.config);
-      document.getElementById("configModal").classList.add("hidden");
-      loadCatalog();
-    });
 
     loadCatalog();
   </script>

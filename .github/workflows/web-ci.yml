@@ -1,0 +1,43 @@
+name: Web Storefront Playwright CI
+
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'tests/web/**'
+      - '.github/workflows/web-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'tests/web/**'
+      - '.github/workflows/web-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-playwright:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: tests/web/package-lock.json
+
+      - name: Install Playwright dependencies
+        working-directory: tests/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run mocked Playwright order-integrity & security tests
+        working-directory: tests/web
+        run: npm test
