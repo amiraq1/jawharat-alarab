@@ -4,30 +4,30 @@ Last updated: 2027-01-01
 
 ## Branch & Commit Baseline
 - `main`: `a16cbc8`
-- `fix/ci-turnstile-test-injection` (Draft PR #8): `9138c4b` — Android CI green ([Run #53117361243](https://github.com/amiraq1/jawharat-alarab/actions/runs/53117361243))
-- `ios-ci.yml` on `main`: green ([Run #53116772344](https://github.com/amiraq1/jawharat-alarab/actions/runs/53116772344))
-- `audit/order-integrity` (Draft PR #9): Stage 1 complete (pending Stage 2 go-ahead)
-- Open upstream PRs (untouched): PR #5 (`web-v2.2`, `2533469`), PR #6 (`fix/checkout-price-recheck`, `a801edb`), PR #7 (`feat/server-price-guard`, `788cd50`)
+- `fix/ci-turnstile-test-injection` (Draft PR #8): `9138c4b`
+- `audit/order-integrity` (Draft PR #9): Stage 1 complete; Stage 2 security fixes applied (awaiting approval for web `Origin` `expected_total_iqd` enforcement and Stage 3 go-ahead)
 
-## Stage 1 — Order Integrity Findings & Fixes
+## Stage 2 — Security & Privacy Findings
 
-| # | Severity | Status | Summary | Fix / Evidence |
-|---|---|---|---|---|
-| 1 | P0 | Fixed | App did not send `expected_total_iqd` | `027f913` (`Models.kt`, `ShopViewModel.kt`) |
-| 2 + 5 | P0 | Fixed (App + Web + Server) | App & Web did not keep `pendingRequestId` after attempted submit across edits/reloads; server ignored payload changes on `request_id` replay | `39877f0` (`004_idempotency_payload_guard.sql`), `027f913` (App), `f410083` (`web/index.html`, `tests/web/order_integrity.spec.mjs`) |
-| 3 | P1 | Fixed (with lease claim) | Idempotent replay & concurrent retries could both see `notified_at IS NULL` and resend Telegram alert | `claim_order_notification` / `release_order_notification_claim` in `004_idempotency_payload_guard.sql` + `place-order/index.ts` + `index_test.ts` |
-| 4 | P0 | Fixed | `ShopRepository.placeOrder` returned fake demo order when `client == null` in Release | `c5e942a` (`PlatformActions*.kt`, `ShopRepository.kt`, `ShopRepositoryTest.kt`) |
-| 6 | P2 | Open (Stage 2) | In-memory rate limiting keyed on first `x-forwarded-for` value | `supabase/functions/place-order/index.ts` |
-| 7 | P2 | Open (Stage 2) | Turnstile runs before idempotency lookup; verify retry flow | `supabase/functions/place-order/index.ts` |
+| Area | Severity | Status | Summary & Fix |
+|---|---|---|---|
+| Web settings panel (`#configModal` / `ja_web_config`) | P1 | Fixed (`300783d`) | Removed `#configModal`, `#openConfigBtn`, `#footerConfigBtn` from `web/index.html`; ignored & removed any saved `ja_web_config` in `localStorage`. Verified by Playwright Test 3. |
+| CI secrets on PRs & unit tests | P1 | Fixed (`e2b7507`) | Unit tests and `pull_request` builds in `android-ci.yml` and `ios-ci.yml` now use dummy config (`https://example.invalid`). Real secrets are passed only on `android-ci.yml` `push` to `main` or `workflow_dispatch`. Added `permissions: contents: read` to all workflows. |
+| RLS, grants, `SECURITY DEFINER`, `search_path` | P0 | Verified (`e2b7507`) | Added `supabase/tests/verify_security_rls.sql` (PG16): verified all `SECURITY DEFINER` functions pin `search_path=public`, `anon` has no `SELECT` on `orders`/`order_items`/`staff_profiles`, `anon`/`authenticated` cannot execute `place_order`/`claim_order_notification`, `get_order_by_token` returns no PII, and non-staff `authenticated` sees 0 rows. |
+| `x-forwarded-for` spoofing & input limits | P2 | Fixed | Updated `extractClientIp` in `place-order/index.ts` to prefer `cf-connecting-ip`, `x-real-ip`, or rightmost `x-forwarded-for` entry; added 32 KB body cap (`413`) and string length limits (`customer_name <= 100`, `address_note <= 300`). Residual note: in-memory `ipHits` is per-isolate (Cloudflare WAF + Turnstile provide durable edge protection). |
+| Secrets in APK / Web / Logs | P0 | Verified | Zero `service_role`, `TURNSTILE_SECRET_KEY`, or `TELEGRAM_BOT_TOKEN` references in `composeApp/` or `web/`. `AndroidManifest.xml` sets `android:allowBackup="false"`. |
+| Turnstile fail-closed & retry flow | P1 | Verified | `verifyCaptcha` fails closed (`503` if secret/hostname missing, `403` if token missing/hostname mismatch). App & Web reset single-use Turnstile tokens on retry. |
+| PII in client storage | P2 | Backlog / Note | `web/index.html` stores no PII in `localStorage`. Android `LocalStore.kt` stores `SavedOrderRef.notificationText` (contains name/phone/address for WhatsApp handoff) in `SharedPreferences` (`allowBackup="false"`). |
 
-## Test Evidence (Stage 1)
-- `.\gradlew.bat :composeApp:testDebugUnitTest :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon`: **PASS** (exit code 0; 20/20 unit tests: `IqdFormatterTest` 5, `ShopRepositoryTest` 2, `ShopViewModelTest` 13; Debug & Release R8 APKs built).
-- `psql -h localhost -p 5433 -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_price_guard.sql`: **PASS** (`ALL_PRICE_GUARD_SQL_TESTS_PASSED`).
-- `psql -h localhost -p 5433 -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_order_integrity.sql`: **PASS** (`ALL_ORDER_INTEGRITY_SQL_TESTS_PASSED`).
-- Concurrent 2-session last-item race test (`stock_qty = 1`): **PASS** (1 order created, 1 `INSUFFICIENT_STOCK`, `stock_qty = 0`).
-- `deno check supabase/functions/place-order/index.ts`: **PASS** (exit code 0).
-- `deno test --allow-env supabase/functions/place-order/index_test.ts`: **PASS** (2/2 passed: concurrent retries send 1 alert; failed send releases claim for retry).
-- `npm test` in `tests/web/` (Playwright): **PASS** (2/2 passed: `request_id` preserved after attempted submit across cart edit & reload; `REQUEST_ID_CONFLICT` shows existing order code and requires explicit choice).
+## Proposal (Awaiting Approval): Require `expected_total_iqd` for Web `Origin`
+- In `supabase/functions/place-order/index.ts`: when `req.headers.get("origin")` matches `ALLOWED_ORIGIN` (the web storefront, which will deploy with `expected_total_iqd`), reject missing `expected_total_iqd` with `400 EXPECTED_TOTAL_REQUIRED` — while keeping it optional for requests without the web `Origin` until old web caches expire, or until `005` makes it mandatory globally.
 
-## Next Step
-- Await user go-ahead for **Stage 2 — Security and privacy**.
+## Stage 3 Backlog
+- **Variant price display and sorting bug:** Product cards in `App.kt` and `web/index.html` display and sort by `base_price_iqd` instead of the selected/minimum variant `price_override_iqd`.
+
+## Test Evidence (Stage 2)
+- `.\gradlew.bat :composeApp:testDebugUnitTest :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon` (with dummy `https://example.invalid`): **PASS** (20/20 unit tests + Debug & Release R8).
+- `psql ... -f supabase/tests/verify_security_rls.sql`: **PASS** (`ALL_SECURITY_RLS_TESTS_PASSED`).
+- `psql ... -f supabase/tests/verify_price_guard.sql` & `verify_order_integrity.sql`: **PASS**.
+- `deno check supabase/functions/place-order/index.ts` & `deno test --allow-env supabase/functions/place-order/index_test.ts`: **PASS** (4/4 passed).
+- `npm test` in `tests/web/` (Playwright): **PASS** (3/3 passed).
