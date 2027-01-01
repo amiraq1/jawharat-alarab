@@ -160,17 +160,19 @@ BEGIN
   ) t;
 
   v_request_hash := encode(
-    digest(
-      jsonb_build_object(
-        'branch_slug', COALESCE(p_branch_slug, ''),
-        'customer_name', trim(p_customer_name),
-        'customer_phone', v_phone,
-        'fulfillment', p_fulfillment::TEXT,
-        'delivery_area_id', CASE WHEN p_fulfillment = 'pickup' THEN '' ELSE COALESCE(p_delivery_area_id::TEXT, '') END,
-        'address_note', CASE WHEN p_fulfillment = 'pickup' THEN '' ELSE v_address END,
-        'items', v_canonical_items
-      )::TEXT,
-      'sha256'
+    sha256(
+      convert_to(
+        jsonb_build_object(
+          'branch_slug', COALESCE(p_branch_slug, ''),
+          'customer_name', trim(p_customer_name),
+          'customer_phone', v_phone,
+          'fulfillment', p_fulfillment::TEXT,
+          'delivery_area_id', CASE WHEN p_fulfillment = 'pickup' THEN '' ELSE COALESCE(p_delivery_area_id::TEXT, '') END,
+          'address_note', CASE WHEN p_fulfillment = 'pickup' THEN '' ELSE v_address END,
+          'items', v_canonical_items
+        )::TEXT,
+        'UTF8'
+      )
     ),
     'hex'
   );
