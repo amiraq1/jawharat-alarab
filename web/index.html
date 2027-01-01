@@ -698,6 +698,7 @@
         outageBanner.classList.add("hidden");
         statusDot.className = "inline-block w-2 h-2 rounded-full bg-amber-400";
         modeText.textContent = "وضع المعاينة المحلي — ربط Supabase";
+      syncCartWithCatalog();
         renderAll();
         return;
       }
@@ -714,7 +715,7 @@
         const [cats, prods, areas] = await Promise.all([
           supaFetch(`/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`),
           supaFetch(
-            `/rest/v1/products?is_active=eq.true&product_variants.branch_id=eq.${encodeURIComponent(branch.id)}&product_variants.is_active=eq.true&order=is_featured.desc,created_at.desc&select=id,category_id,name_ar,description_ar,base_price_iqd,compare_at_price_iqd,badge_ar,main_image_url,is_featured,variants:product_variants(id,branch_id,color_name_ar,color_hex,size_label,price_override_iqd,stock_qty,image_url,is_active)`
+            `/rest/v1/products?is_active=eq.true&product_variants.branch_id=eq.${encodeURIComponent(branch.id)}&product_variants.is_active=eq.true&order=is_featured.desc,created_at.desc&select=id,category_id,name_ar,description_ar,base_price_iqd,compare_at_price_iqd,badge_ar,main_image_url,is_featured,product_variants(id,branch_id,color_name_ar,color_hex,size_label,price_override_iqd,stock_qty,image_url,is_active)`
           ),
           supaFetch(
             `/rest/v1/delivery_areas?branch_id=eq.${encodeURIComponent(branch.id)}&is_active=eq.true&order=sort_order.asc&select=id,name_ar,fee_iqd`
@@ -727,13 +728,14 @@
         state.categories = cats || [];
         state.products = (prods || []).map((p) => ({
           ...p,
-          variants: (p.variants || []).filter((v) => v.branch_id === branch.id && v.is_active)
+          variants: (p.product_variants || []).filter((v) => v.branch_id === branch.id && v.is_active)
         }));
         state.deliveryAreas = areas || [];
         state.selectedAreaId = state.deliveryAreas[0]?.id || "";
         statusDot.className = "inline-block w-2 h-2 rounded-full bg-emerald-400";
         modeText.textContent = "متصل حيّاً بـ Supabase ✓ (تعديل الإعدادات)";
         showToast("تم تحميل الكتالوج الحي من فرع حي الوفاء");
+      syncCartWithCatalog();
       } catch (err) {
         console.error('Catalog load failed:', err);
         // FAIL-CLOSED: NEVER fall back to DEMO_DATA or fake orders when live Supabase is configured!
@@ -753,7 +755,23 @@
       }
     }
 
-    function renderBadges() {
+    // مطابقة السلة المحفوظة مع الأسعار والمخزون الحاليين
+function syncCartWithCatalog() {
+  const before = JSON.stringify(state.cart);
+  state.cart = (Array.isArray(state.cart) ? state.cart : []).map((item) => {
+    const p = state.products.find((x) => x.id === item.productId);
+    const v = p && (p.variants || []).find((x) => x.id === item.variantId);
+    if (!v || v.stock_qty <= 0) return null;
+    return { ...item, productNameAr: p.name_ar, unitPriceIqd: v.price_override_iqd || p.base_price_iqd,
+      maxStock: v.stock_qty, qty: Math.min(item.qty, v.stock_qty, 20) };
+  }).filter(Boolean);
+  if (JSON.stringify(state.cart) === before) return;
+  rotatePendingRequestId();
+  safeStore.set(storagePrefix() + "cart", state.cart);
+  showToast("تم تحديث سلتك حسب الأسعار والكميات المتوفرة حالياً");
+}
+
+function renderBadges() {
       const cartQty = state.cart.reduce((s, i) => s + i.qty, 0);
       document.getElementById("cartCountBadge").textContent = String(cartQty);
 
@@ -1253,7 +1271,13 @@
       } catch (err) {
         // Keep pendingRequestId intact across network retries, reset single-use Turnstile token
         resetTurnstileIfActive();
-        showToast(errorMessageAr(err.message));
+        if (/OUT_OF_STOCK|VARIANT_NOT_FOUND/.test(err.message)) {
+        await loadCatalog();
+        cleanupTurnstileWidget();
+        document.getElementById("checkoutModal").classList.add("hidden");
+        document.getElementById("cartDrawer").classList.remove("hidden");
+      }
+      showToast(errorMessageAr(err.message));
       } finally {
         state.isSubmitting = false;
         btn.disabled = false;
@@ -1347,8 +1371,13 @@
           }
         }
         safeStore.set(storagePrefix() + "orders", state.orders);
-        openOrdersModal();
-        showToast(failedCount > 0 ? "تم تحديث بعض الحالات وتعذّر تحديث البقية" : "تم تحديث حالات الطلبات ✓");
+        // لا تُعِد فتح النافذة إذا أغلقها الزبون أو انتقل إلى المفضلة
+      const ordersOpen = !document.getElementById("listModal").classList.contains("hidden") &&
+        document.getElementById("listModalTitle").textContent.startsWith("طلباتي");
+      if (ordersOpen) openOrdersModal();
+      showToast(failedCount === 0 ? "تم تحديث حالات الطلبات ✓"
+        : failedCount === targets.length ? "تعذّر تحديث الحالات، حاول مجدداً"
+        : "تم تحديث بعض الحالات وتعذّر تحديث البقية");
       } finally {
         btn.disabled = false;
         btn.textContent = "تحديث الحالات";

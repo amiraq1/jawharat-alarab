@@ -1,7 +1,17 @@
-// Supabase Edge Function: place-order (v1.6 — Fail-Closed & Hardened)
+// Supabase Edge Function: place-order (v2.1 — Fail-Closed, CORS-enabled for Web + Mobile)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
+const ALLOWED_ORIGIN = Deno.env.get("CORS_ALLOWED_ORIGIN") ?? "https://jawharat-alarab.amnabd.com";
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Vary": "Origin",
+};
+const JSON_HEADERS = {
+  "Content-Type": "application/json; charset=utf-8",
+  ...CORS_HEADERS,
+};
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const RATE_WINDOW_MS = 60_000;
@@ -9,24 +19,8 @@ const MAX_REQUESTS_PER_WINDOW = 5;
 const MAX_TRACKED_IPS = 1000;
 const ipHits = new Map<string, number[]>();
 
-function corsHeadersFor(origin: string | null): Record<string, string> {
-  const configured = (Deno.env.get("CORS_ALLOWED_ORIGIN") ?? "")
-    .split(",")
-    .map((value) => { const v = value.trim(); return v.endsWith("/") ? v.slice(0, -1) : v; })
-    .filter(Boolean);
-  const base: Record<string, string> = {
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Max-Age": "86400",
-    Vary: "Origin",
-  };
-  if (configured.length === 0) {
-    return { ...base, "Access-Control-Allow-Origin": "*" };
-  }
-  if (origin && configured.includes(origin.endsWith("/") ? origin.slice(0, -1) : origin)) {
-    return { ...base, "Access-Control-Allow-Origin": origin };
-  }
-  return base;
+function jsonResponse(payload: unknown, status: number): Response {
+  return new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
 }
 
 function isRateLimited(key: string): boolean {
@@ -59,14 +53,9 @@ async function verifyCaptcha(
   }
 
   const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
-  if (!secret) {
-    console.error("TURNSTILE_SECRET_KEY is not configured while CAPTCHA_MODE=turnstile.");
-    return { ok: false, status: 503, code: "CAPTCHA_MISCONFIGURED" };
-  }
-  const expectedHost = Deno.env.get("TURNSTILE_ALLOWED_HOSTNAME");
-  if (!expectedHost) {
-    // Fail closed: never accept tokens for an unchecked hostname in production mode.
-    console.error("TURNSTILE_ALLOWED_HOSTNAME is not configured while CAPTCHA_MODE=turnstile.");
+  const expectedHost = Deno.env.get("TURNSTILE_ALLOWED_HOSTNAME")?.trim();
+  if (!secret || !expectedHost) {
+    console.error("TURNSTILE_SECRET_KEY or TURNSTILE_ALLOWED_HOSTNAME is missing while CAPTCHA_MODE=turnstile.");
     return { ok: false, status: 503, code: "CAPTCHA_MISCONFIGURED" };
   }
   if (!token) {
@@ -82,6 +71,7 @@ async function verifyCaptcha(
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       body: form,
+      signal: AbortSignal.timeout(8000),
     });
     const data = await res.json();
     if (!data.success) {
@@ -97,19 +87,21 @@ async function verifyCaptcha(
   }
 }
 
-function mapSqlError(raw: string): string {
-  if (raw.startsWith("INSUFFICIENT_STOCK")) return "OUT_OF_STOCK";
-  if (raw.includes("INVALID_IRAQI_PHONE")) return "INVALID_PHONE";
-  if (raw.includes("INVALID_CUSTOMER_NAME")) return "INVALID_CUSTOMER_NAME";
-  if (raw.includes("CART_EMPTY")) return "CART_EMPTY";
-  if (raw.includes("BRANCH_NOT_FOUND")) return "BRANCH_NOT_FOUND";
-  if (raw.includes("REQUEST_ID_REQUIRED")) return "REQUEST_ID_REQUIRED";
-  if (raw.includes("INVALID_ITEM_PAYLOAD")) return "INVALID_ITEM_PAYLOAD";
-  if (raw.includes("DELIVERY_ADDRESS_REQUIRED")) return "ADDRESS_REQUIRED";
-  if (raw.includes("VARIANT_NOT_FOUND")) return "VARIANT_NOT_FOUND";
-  if (raw.includes("DELIVERY_AREA_NOT_FOUND")) return "INVALID_DELIVERY_AREA";
-  if (raw.includes("MAX_QTY_PER_VARIANT_EXCEEDED") || raw.includes("MAX_ORDER_ITEMS_EXCEEDED")) return "MAX_QTY_EXCEEDED";
-  return "ORDER_REJECTED";
+function mapSqlError(raw: string): { code: string; status: number } {
+  if (raw.startsWith("INSUFFICIENT_STOCK")) return { code: "OUT_OF_STOCK", status: 400 };
+  if (raw.includes("INVALID_IRAQI_PHONE")) return { code: "INVALID_PHONE", status: 400 };
+  if (raw.includes("INVALID_CUSTOMER_NAME")) return { code: "INVALID_CUSTOMER_NAME", status: 400 };
+  if (raw.includes("CART_EMPTY")) return { code: "CART_EMPTY", status: 400 };
+  if (raw.includes("BRANCH_NOT_FOUND")) return { code: "BRANCH_NOT_FOUND", status: 400 };
+  if (raw.includes("REQUEST_ID_REQUIRED")) return { code: "REQUEST_ID_REQUIRED", status: 400 };
+  if (raw.includes("INVALID_ITEM_PAYLOAD")) return { code: "INVALID_ITEM_PAYLOAD", status: 400 };
+  if (raw.includes("DELIVERY_ADDRESS_REQUIRED")) return { code: "ADDRESS_REQUIRED", status: 400 };
+  if (raw.includes("VARIANT_NOT_FOUND")) return { code: "VARIANT_NOT_FOUND", status: 400 };
+  if (raw.includes("DELIVERY_AREA_NOT_FOUND")) return { code: "INVALID_DELIVERY_AREA", status: 400 };
+  if (raw.includes("MAX_QTY_PER_VARIANT_EXCEEDED") || raw.includes("MAX_ORDER_ITEMS_EXCEEDED")) {
+    return { code: "MAX_QTY_EXCEEDED", status: 400 };
+  }
+  return { code: "INTERNAL_ERROR", status: 500 };
 }
 
 async function sendTelegramAlert(text: string): Promise<boolean> {
@@ -120,13 +112,12 @@ async function sendTelegramAlert(text: string): Promise<boolean> {
   try {
     const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
-      headers: JSON_HEADERS,
+      headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({
         chat_id: chatId,
         text,
         disable_web_page_preview: true,
       }),
-      // Never let a slow Telegram call delay the customer's order response.
       signal: AbortSignal.timeout(5000),
     });
     return res.ok;
@@ -136,56 +127,51 @@ async function sendTelegramAlert(text: string): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
-  const cors = corsHeadersFor(req.headers.get("origin"));
-  const reply = (payload: unknown, status: number) =>
-    new Response(JSON.stringify(payload), { status, headers: { ...JSON_HEADERS, ...cors } });
-
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: cors });
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
-
   if (req.method !== "POST") {
-    return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
+    return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405);
   }
 
   const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (isRateLimited(clientIp)) {
-    return reply({ error: "RATE_LIMITED" }, 429);
+    return jsonResponse({ error: "RATE_LIMITED" }, 429);
   }
 
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
-    return reply({ error: "INVALID_JSON" }, 400);
+    return jsonResponse({ error: "INVALID_JSON" }, 400);
   }
 
   if (typeof body.request_id !== "string" || !UUID_RE.test(body.request_id)) {
-    return reply({ error: "INVALID_REQUEST_ID" }, 400);
+    return jsonResponse({ error: "INVALID_REQUEST_ID" }, 400);
   }
   if (typeof body.customer_name !== "string" || typeof body.customer_phone !== "string") {
-    return reply({ error: "INVALID_CUSTOMER_FIELDS" }, 400);
+    return jsonResponse({ error: "INVALID_CUSTOMER_FIELDS" }, 400);
   }
   const fulfillment = body.fulfillment ?? "delivery";
   if (fulfillment !== "delivery" && fulfillment !== "pickup") {
-    return reply({ error: "INVALID_FULFILLMENT" }, 400);
+    return jsonResponse({ error: "INVALID_FULFILLMENT" }, 400);
   }
 
   const items = body.items;
   if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
-    return reply({ error: "INVALID_ITEMS" }, 400);
+    return jsonResponse({ error: "INVALID_ITEMS" }, 400);
   }
   for (const item of items) {
     const obj = item as Record<string, unknown>;
     const qty = Number(obj?.qty);
     if (!obj || typeof obj.variant_id !== "string" || !UUID_RE.test(obj.variant_id) || !Number.isInteger(qty) || qty < 1 || qty > 20) {
-      return reply({ error: "INVALID_ITEM_ENTRY" }, 400);
+      return jsonResponse({ error: "INVALID_ITEM_ENTRY" }, 400);
     }
   }
 
   const captcha = await verifyCaptcha(String(body.turnstile_token ?? ""), clientIp);
   if (!captcha.ok) {
-    return reply({ error: captcha.code }, captcha.status);
+    return jsonResponse({ error: captcha.code }, captcha.status);
   }
 
   try {
@@ -207,9 +193,7 @@ Deno.serve(async (req) => {
     if (error) {
       console.error("place_order RPC failed:", error.message);
       const mapped = mapSqlError(error.message ?? "");
-      // Known validation codes are client errors; anything else is a server fault.
-      const status = mapped === "ORDER_REJECTED" ? 500 : 400;
-      return reply({ error: mapped }, status);
+      return jsonResponse({ error: mapped.code }, mapped.status);
     }
 
     if (data?.notification_text) {
@@ -222,9 +206,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    return reply(data, 200);
+    return jsonResponse(data, 200);
   } catch (err) {
     console.error("Unexpected place-order error:", err);
-    return reply({ error: "INTERNAL_ERROR" }, 500);
+    return jsonResponse({ error: "INTERNAL_ERROR" }, 500);
   }
 });

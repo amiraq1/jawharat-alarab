@@ -8,11 +8,11 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- 1. Enums (Idempotent)
 DO $$ BEGIN
   CREATE TYPE fulfillment_type AS ENUM ('delivery', 'pickup');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE TYPE payment_method AS ENUM ('cod', 'zaincash', 'qicard');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE TYPE order_status AS ENUM (
@@ -24,11 +24,11 @@ DO $$ BEGIN
     'delivered',
     'cancelled'
   );
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE TYPE staff_role AS ENUM ('admin', 'staff');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;
 
 -- 2. Helper Functions (Timestamp & Phone Normalization)
 CREATE OR REPLACE FUNCTION set_updated_at()
