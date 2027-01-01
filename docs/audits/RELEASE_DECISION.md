@@ -37,12 +37,14 @@ These facts describe the production baseline only. They do not establish that S1
 
 | # | Test Scenario | Expected Result | Actual Result | Redacted Evidence Link |
 |---|---|---|---|---|
-| S1 | Delivery checkout on Web and the candidate Android Release APK on a physical device (`expected_total_iqd = subtotal + fee`) | `200 OK`; order created; stock decremented once; one Telegram alert per successful order | **BLOCKED** | Pending staging run |
-| S2 | Pickup checkout on Web and the candidate Android Release APK on a physical device (`expected_total_iqd = subtotal`, `fee = 0`) | `200 OK`; order created with `delivery_fee_iqd = 0` | **BLOCKED** | Pending staging run |
+| S1-Web | Delivery checkout on Web preview (`expected_total_iqd = subtotal + fee`) | `200 OK`; order created; stock decremented once; one Telegram alert | **BLOCKED** | Pending staging run |
+| S1-Android | Delivery checkout on candidate Android Release APK on a physical device (`TURNSTILE_BASE_URL` set to staging domain) | `200 OK`; order created; stock decremented once; one Telegram alert | **BLOCKED** | Pending staging run |
+| S2-Web | Pickup checkout on Web preview (`expected_total_iqd = subtotal`, `fee = 0`) | `200 OK`; order created with `delivery_fee_iqd = 0` | **BLOCKED** | Pending staging run |
+| S2-Android | Pickup checkout on candidate Android Release APK on a physical device (`expected_total_iqd = subtotal`, `fee = 0`) | `200 OK`; order created with `delivery_fee_iqd = 0` | **BLOCKED** | Pending staging run |
 | S3 | Price/fee mismatch (`PRICE_CHANGED`) | `409 PRICE_CHANGED`; 0 orders written; 0 stock reserved; cart preserved; new `request_id` succeeds on re-confirm | **BLOCKED** | Pending staging run |
-| S4 | Timeout / lost-response retry (same `request_id` and payload) | Original order returned; 0 duplicate orders; 0 duplicate Telegram alerts | **BLOCKED** | Pending staging run |
-| S5 | Backward compatibility: legacy pre-PR #5/#7 Web client (no `expected_total_iqd`) against the staging server with `REQUIRE_EXPECTED_TOTAL=false` | `200 OK` | **BLOCKED** | Pending staging run |
-| S6 | Strict staging mode (`REQUIRE_EXPECTED_TOTAL=true`) | Missing/`null` -> `400 EXPECTED_TOTAL_REQUIRED`; invalid -> `400 INVALID_EXPECTED_TOTAL`; mismatch -> `409 PRICE_CHANGED` | **BLOCKED** | Pending staging run |
+| S4 | Timeout / lost-response retry (committed first attempt; retry with same `request_id` + payload and a **fresh Turnstile token**) | Original order returned; 0 duplicate orders; 0 duplicate Telegram alerts | **BLOCKED** | Pending staging run |
+| S5 | Backward compatibility: legacy pre-PR #5/#7 Web client (no `expected_total_iqd`) kept open across preview deploy on staging (`REQUIRE_EXPECTED_TOTAL=false`) | `200 OK` | **BLOCKED** | Pending staging run |
+| S6 | Strict staging mode (`REQUIRE_EXPECTED_TOTAL=true`), then revert to `false` and re-test missing field | Missing/`null` -> `400 EXPECTED_TOTAL_REQUIRED`; invalid -> `400 INVALID_EXPECTED_TOTAL`; mismatch -> `409 PRICE_CHANGED`; after revert to `false`, missing field -> `200 OK` | **BLOCKED** | Pending staging run |
 
 For each row, enter the observed staging result and a redacted evidence link. Do not mark a row passed based on CI mocks or production behavior. If all six rows pass, the release-decision update is to enter those results/evidence and update the platform verdicts; no production query or mutation is part of that update.
 
