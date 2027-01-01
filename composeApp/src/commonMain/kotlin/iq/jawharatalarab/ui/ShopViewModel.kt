@@ -45,7 +45,8 @@ class ShopViewModel(
     private val repository: ShopDataSource = ShopRepository(),
     private val localStore: LocalStore = LocalStore(),
     dispatcher: CoroutineDispatcher = Dispatchers.Main,
-    autoLoad: Boolean = true
+    autoLoad: Boolean = true,
+    private val requireTurnstile: Boolean = AppConfig.isTurnstileConfigured
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val _state: MutableStateFlow<ShopUiState>
@@ -260,7 +261,7 @@ class ShopViewModel(
             _state.update { it.copy(snackbarMessage = "يرجى كتابة أقرب نقطة دالة للتوصيل") }
             return
         }
-        if (AppConfig.isTurnstileConfigured && turnstileToken.isBlank()) {
+        if (requireTurnstile && turnstileToken.isBlank()) {
             _state.update { it.copy(snackbarMessage = "يرجى إكمال التحقق الأمني أولاً") }
             return
         }

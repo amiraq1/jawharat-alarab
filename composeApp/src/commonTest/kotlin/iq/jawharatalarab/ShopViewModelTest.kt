@@ -20,11 +20,15 @@ class ShopViewModelTest {
     private class FakeDataSource(
         private val failPlaceOrder: Boolean = false
     ) : ShopDataSource {
+        var placeOrderCalls = 0
+            private set
+
         override suspend fun loadActiveBranch() = DemoCatalog.branch
         override suspend fun loadCategories() = DemoCatalog.categories
         override suspend fun loadProducts(branchId: String?) = if (branchId.isNullOrBlank()) emptyList() else DemoCatalog.products
         override suspend fun loadDeliveryAreas(branchId: String?) = if (branchId.isNullOrBlank()) emptyList() else DemoCatalog.deliveryAreas
         override suspend fun placeOrder(request: PlaceOrderRequest): PlaceOrderResponse {
+            placeOrderCalls++
             if (failPlaceOrder) throw IllegalStateException("Network timeout")
             return PlaceOrderResponse(
                 orderId = request.requestId,
@@ -60,7 +64,7 @@ class ShopViewModelTest {
     fun submitsOrderAndRefreshesStatus() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val store = LocalStore(MapSettings())
-        val vm = ShopViewModel(FakeDataSource(), store, dispatcher, autoLoad = false)
+        val vm = ShopViewModel(FakeDataSource(), store, dispatcher, autoLoad = false, requireTurnstile = false)
         val product = DemoCatalog.products.first()
         vm.addToCart(product, product.variants.first { it.stockQty > 0 }, qty = 1)
 
@@ -74,6 +78,43 @@ class ShopViewModelTest {
         vm.refreshSavedOrders()
         advanceUntilIdle()
         assertEquals("confirmed", vm.state.value.savedOrders.single().status)
+        vm.dispose()
+    }
+
+    @Test
+    fun blocksOrderSubmissionWhenTurnstileRequiredAndTokenMissing() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val store = LocalStore(MapSettings())
+        val repo = FakeDataSource()
+        val vm = ShopViewModel(repo, store, dispatcher, autoLoad = false, requireTurnstile = true)
+        val product = DemoCatalog.products.first()
+        vm.addToCart(product, product.variants.first { it.stockQty > 0 }, qty = 1)
+
+        vm.submitOrder("أحمد علي", "07801234567", "pickup", null, "", turnstileToken = "")
+        advanceUntilIdle()
+
+        assertEquals(0, repo.placeOrderCalls)
+        assertEquals(1, vm.state.value.cart.size)
+        assertFalse(vm.state.value.isSubmittingOrder)
+        assertEquals("يرجى إكمال التحقق الأمني أولاً", vm.state.value.snackbarMessage)
+        vm.dispose()
+    }
+
+    @Test
+    fun allowsOrderSubmissionWhenTurnstileRequiredAndTokenProvided() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val store = LocalStore(MapSettings())
+        val repo = FakeDataSource()
+        val vm = ShopViewModel(repo, store, dispatcher, autoLoad = false, requireTurnstile = true)
+        val product = DemoCatalog.products.first()
+        vm.addToCart(product, product.variants.first { it.stockQty > 0 }, qty = 1)
+
+        vm.submitOrder("أحمد علي", "07801234567", "pickup", null, "", turnstileToken = "valid-test-token")
+        advanceUntilIdle()
+
+        assertEquals(1, repo.placeOrderCalls)
+        assertTrue(vm.state.value.cart.isEmpty())
+        assertEquals(AppTab.ORDERS, vm.state.value.activeTab)
         vm.dispose()
     }
 
