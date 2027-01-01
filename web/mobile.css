@@ -77,6 +77,7 @@ header > div.md\:hidden { padding-inline: 0.75rem; padding-bottom: 0.75rem; }
 #categoryChips {
   width: 100%;
   min-width: 0;
+  min-height: 53px;
   padding-block: 0.15rem 0.4rem;
   scroll-padding-inline: 0.75rem;
   overscroll-behavior-inline: contain;
