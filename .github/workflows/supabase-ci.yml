@@ -111,5 +111,7 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Run deno check on place-order/index.ts
-        run: deno check supabase/functions/place-order/index.ts
+      - name: Run deno check and unit tests on place-order
+        run: |
+          deno check supabase/functions/place-order/index.ts
+          deno test --allow-env supabase/functions/place-order/index_test.ts

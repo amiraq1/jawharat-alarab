@@ -148,7 +148,29 @@ async function sendTelegramAlert(text: string): Promise<boolean> {
   }
 }
 
-Deno.serve(async (req) => {
+export interface PlaceOrderDeps {
+  createSupabase?: () => {
+    rpc: (fn: string, params?: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }>;
+    from: (table: string) => {
+      update: (values: Record<string, unknown>) => {
+        eq: (col: string, val: unknown) => Promise<{ error: { message?: string } | null }>;
+      };
+    };
+  };
+  sendTelegram?: (text: string) => Promise<boolean>;
+  verifyCaptchaFn?: (token: string, ip: string) => Promise<{ ok: boolean; status: number; code: string }>;
+}
+
+export function createPlaceOrderHandler(deps: PlaceOrderDeps = {}) {
+  const getSupabase = deps.createSupabase ?? (() => {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    return createClient(supabaseUrl, serviceKey) as unknown as NonNullable<PlaceOrderDeps["createSupabase"]> extends () => infer R ? R : never;
+  });
+  const sendTelegram = deps.sendTelegram ?? sendTelegramAlert;
+  const checkCaptcha = deps.verifyCaptchaFn ?? verifyCaptcha;
+
+  return async (req: Request): Promise<Response> => {
   const origin = req.headers.get("origin");
   if (origin && origin !== ALLOWED_ORIGIN) {
     return new Response(JSON.stringify({ error: "FORBIDDEN_ORIGIN" }), {
@@ -211,15 +233,13 @@ Deno.serve(async (req) => {
     }
   }
 
-  const captcha = await verifyCaptcha(String(body.turnstile_token ?? ""), clientIp);
+  const captcha = await checkCaptcha(String(body.turnstile_token ?? ""), clientIp);
   if (!captcha.ok) {
     return jsonResponse({ error: captcha.code }, captcha.status);
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceKey);
+    const supabase = getSupabase();
 
     const { data, error } = await supabase.rpc("place_order", {
       p_request_id: body.request_id,
@@ -246,19 +266,35 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (!data?.already_notified && data?.notification_text) {
-      const sent = await sendTelegramAlert(String(data.notification_text));
-      if (sent && data?.order_id) {
-        await supabase
-          .from("orders")
-          .update({ notified_at: new Date().toISOString() })
-          .eq("id", data.order_id);
+    const rpcData = data as Record<string, unknown> | null;
+    if (!rpcData?.already_notified && rpcData?.notification_text && rpcData?.order_id) {
+      const { data: claimed, error: claimErr } = await supabase.rpc("claim_order_notification", {
+        p_order_id: rpcData.order_id,
+        p_lease_seconds: 30,
+      });
+      if (!claimErr && claimed === true) {
+        const sent = await sendTelegram(String(rpcData.notification_text));
+        if (sent) {
+          await supabase
+            .from("orders")
+            .update({ notified_at: new Date().toISOString() })
+            .eq("id", rpcData.order_id);
+        } else {
+          await supabase.rpc("release_order_notification_claim", {
+            p_order_id: rpcData.order_id,
+          });
+        }
       }
     }
 
-    return jsonResponse(data, 200);
+    return jsonResponse(rpcData, 200);
   } catch (err) {
     console.error("Unexpected place-order error:", err);
     return jsonResponse({ error: "INTERNAL_ERROR" }, 500);
   }
-});
+  };
+}
+
+if (import.meta.main) {
+  Deno.serve(createPlaceOrderHandler());
+}

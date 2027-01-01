@@ -5,6 +5,7 @@
 -- ============================================================
 
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS request_hash TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS notification_claimed_at TIMESTAMPTZ;
 
 CREATE OR REPLACE FUNCTION build_order_response(p_order_id UUID)
 RETURNS JSONB
@@ -321,3 +322,42 @@ REVOKE ALL ON FUNCTION place_order(UUID, TEXT, TEXT, TEXT, fulfillment_type, UUI
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION place_order(UUID, TEXT, TEXT, TEXT, fulfillment_type, UUID, TEXT, JSONB, INTEGER)
   TO service_role;
+
+CREATE OR REPLACE FUNCTION claim_order_notification(
+  p_order_id UUID,
+  p_lease_seconds INTEGER DEFAULT 30
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE orders
+  SET notification_claimed_at = now()
+  WHERE id = p_order_id
+    AND notified_at IS NULL
+    AND (
+      notification_claimed_at IS NULL
+      OR notification_claimed_at < now() - make_interval(secs => p_lease_seconds)
+    );
+  RETURN FOUND;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION release_order_notification_claim(p_order_id UUID)
+RETURNS VOID
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  UPDATE orders
+  SET notification_claimed_at = NULL
+  WHERE id = p_order_id AND notified_at IS NULL;
+$$;
+
+REVOKE ALL ON FUNCTION claim_order_notification(UUID, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION claim_order_notification(UUID, INTEGER) TO service_role;
+
+REVOKE ALL ON FUNCTION release_order_notification_claim(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION release_order_notification_claim(UUID) TO service_role;
