@@ -559,17 +559,18 @@
 
     function errorMessageAr(code) {
       const c = String(code || "");
-      if (c.includes("PRICE_CHANGED")) return "تغيّر السعر أو أجرة التوصيل للتو — حدّثنا السلة والمجموع، يرجى المراجعة ثم إعادة التأكيد";
-      if (c.includes("OUT_OF_STOCK")) return "عذراً، الكمية المطلوبة غير متوفرة حالياً في المخزون";
-      if (c.includes("INVALID_PHONE")) return "يرجى إدخال رقم هاتف عراقي صحيح يبدأ بـ 07";
+      if (c.includes("OUT_OF_STOCK") || c.includes("INSUFFICIENT_STOCK")) return "عذراً، الكمية المطلوبة غير متوفرة حالياً في المخزون";
+      if (c.includes("INVALID_PHONE") || c.includes("INVALID_IRAQI_PHONE")) return "يرجى إدخال رقم هاتف عراقي صحيح يبدأ بـ 07";
       if (c.includes("ADDRESS_REQUIRED")) return "يرجى كتابة أقرب نقطة دالة للتوصيل";
       if (c.includes("VARIANT_NOT_FOUND")) return "أحد المقاسات المختارة لم يعد متوفراً في هذا الفرع";
-      if (c.includes("INVALID_DELIVERY_AREA")) return "يرجى اختيار منطقة توصيل صالحة";
-      if (c.includes("MAX_QTY_EXCEEDED")) return "تجاوزت الحد الأقصى المسموح به للكمية";
+      if (c.includes("INVALID_DELIVERY_AREA") || c.includes("DELIVERY_AREA_NOT_FOUND")) return "يرجى اختيار منطقة توصيل صالحة";
+      if (c.includes("MAX_QTY_EXCEEDED") || c.includes("MAX_QTY_PER_VARIANT_EXCEEDED")) return "تجاوزت الحد الأقصى المسموح به للكمية";
       if (c.includes("CAPTCHA_REQUIRED") || c.includes("CAPTCHA_FAILED")) return "يرجى إكمال التحقق الأمني قبل تأكيد الطلب";
       if (c.includes("CAPTCHA_MISCONFIGURED")) return "خدمة التحقق الأمني غير مهيأة حالياً، يرجى التواصل مع الفرع";
       if (c.includes("RATE_LIMITED")) return "أرسلت طلبات كثيرة خلال دقيقة، انتظر قليلاً ثم حاول مجدداً";
-      if (c.includes("INVALID_CUSTOMER_NAME")) return "يرجى إدخال الاسم الكامل بشكل صحيح";
+      if (c.includes("PRICE_CHANGED")) return "تغيّر السعر أو أجرة التوصيل — راجع الإجمالي الجديد ثم أكّد مرة أخرى";
+  if (c.includes("MAX_ORDER_ITEMS_EXCEEDED")) return "الحد الأقصى للطلب الواحد 50 قطعة";
+  if (c.includes("INVALID_CUSTOMER_NAME")) return "يرجى إدخال الاسم الكامل بشكل صحيح";
       if (c.includes("TIMEOUT") || c.includes("AbortError")) return "انتهت مهلة الاتصال بالخادم، لم يتأكد الطلب بعد — أعد المحاولة";
       return "تعذّر إتمام الطلب حالياً، تحقق من الإنترنت وحاول مجدداً";
     }
@@ -1204,9 +1205,6 @@ function renderBadges() {
 
       try {
         if (isConfigLive()) {
-          const subtotalIqd = state.cart.reduce((s, i) => s + i.unitPriceIqd * i.qty, 0);
-          const selectedArea = state.deliveryAreas.find((a) => a.id === state.selectedAreaId);
-          const feeIqd = state.fulfillment === "delivery" ? (selectedArea ? selectedArea.fee_iqd : 0) : 0;
           const payload = {
             request_id: state.pendingRequestId,
             turnstile_token: state.turnstileToken,
@@ -1216,8 +1214,10 @@ function renderBadges() {
             fulfillment: state.fulfillment,
             delivery_area_id: state.fulfillment === "delivery" ? state.selectedAreaId : null,
             address_note: state.fulfillment === "delivery" ? address : "",
-            expected_total_iqd: subtotalIqd + feeIqd,
-            items: state.cart.map((i) => ({ variant_id: i.variantId, qty: i.qty }))
+            items: state.cart.map((i) => ({ variant_id: i.variantId, qty: i.qty })),
+        // الإجمالي الذي رآه الزبون؛ يرفض الخادم الطلب إن اختلف
+        expected_total_iqd: state.cart.reduce((s, i) => s + i.unitPriceIqd * i.qty, 0) +
+          (state.fulfillment === "delivery" ? (state.deliveryAreas.find((a) => a.id === state.selectedAreaId)?.fee_iqd || 0) : 0)
           };
           const res = await supaFetch("/functions/v1/place-order", {
             method: "POST",
@@ -1276,14 +1276,22 @@ function renderBadges() {
       } catch (err) {
         // Keep pendingRequestId intact across network retries, reset single-use Turnstile token
         resetTurnstileIfActive();
-        if (/OUT_OF_STOCK|VARIANT_NOT_FOUND|PRICE_CHANGED/.test(err.message)) {
-          if (String(err.message).includes("PRICE_CHANGED")) rotatePendingRequestId();
-          await loadCatalog();
-          cleanupTurnstileWidget();
-          document.getElementById("checkoutModal").classList.add("hidden");
-          document.getElementById("cartDrawer").classList.remove("hidden");
+        if (/PRICE_CHANGED/.test(err.message)) {
+        const areaId = state.selectedAreaId;
+        await loadCatalog();
+        cleanupTurnstileWidget();
+        document.getElementById("checkoutModal").classList.add("hidden");
+        if (state.isLive) {
+          if (state.deliveryAreas.some((a) => a.id === areaId)) state.selectedAreaId = areaId;
+          openCheckoutModal();
         }
-        showToast(errorMessageAr(err.message));
+      } else if (/OUT_OF_STOCK|INSUFFICIENT_STOCK|VARIANT_NOT_FOUND/.test(err.message)) {
+        await loadCatalog();
+        cleanupTurnstileWidget();
+        document.getElementById("checkoutModal").classList.add("hidden");
+        document.getElementById("cartDrawer").classList.remove("hidden");
+      }
+      showToast(errorMessageAr(err.message));
       } finally {
         state.isSubmitting = false;
         btn.disabled = false;

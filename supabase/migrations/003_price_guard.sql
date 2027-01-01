@@ -93,7 +93,8 @@ BEGIN
 
   IF p_fulfillment = 'delivery' THEN
     SELECT * INTO v_area FROM delivery_areas
-    WHERE id = p_delivery_area_id AND branch_id = v_branch.id AND is_active = TRUE;
+    WHERE id = p_delivery_area_id AND branch_id = v_branch.id AND is_active = TRUE
+    FOR SHARE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'DELIVERY_AREA_NOT_FOUND';
     END IF;
@@ -127,6 +128,7 @@ BEGIN
       AND p.is_active = TRUE
     ORDER BY pv.id
     FOR UPDATE OF pv
+    FOR SHARE OF p
   LOOP
     v_matched_count := v_matched_count + 1;
 
