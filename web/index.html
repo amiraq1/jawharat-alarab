@@ -197,8 +197,8 @@
         </div>
       </div>
 
-      <!-- Loading State -->
-      <div id="loadingBanner" role="status" aria-live="polite" class="hidden bg-white rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-500 font-semibold">
+      <!-- Loading State (visible immediately before JS to prevent CLS) -->
+      <div id="loadingBanner" role="status" aria-live="polite" class="bg-white rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-500 font-semibold">
         جاري تحميل تشكيلة فرع حي الوفاء...
         <div class="mobile-skeleton-grid" aria-hidden="true">
           <div class="mobile-skeleton-card"><div class="mobile-skeleton-image"></div><div class="mobile-skeleton-line"></div><div class="mobile-skeleton-line"></div></div>
@@ -693,6 +693,7 @@
 
       if (!isConfigLive()) {
         // Explicit unconfigured preview mode
+        loadingEl.classList.add("hidden");
         state.isLive = false;
         state.connectionFailed = false;
         state.branch = DEMO_DATA.branch;
@@ -711,6 +712,11 @@
       loadingEl.classList.remove("hidden");
       outageBanner.classList.add("hidden");
       try {
+        const categoriesPromise = supaFetch(
+          `/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`
+        );
+        categoriesPromise.catch(() => {});
+
         const branches = await supaFetch(
           `/rest/v1/branches?slug=eq.${encodeURIComponent(state.config.BRANCH_SLUG)}&is_active=eq.true&select=id,slug,name_ar,address_ar,whatsapp_phone`
         );
@@ -718,7 +724,7 @@
         const branch = branches[0];
 
         const [cats, prods, areas] = await Promise.all([
-          supaFetch(`/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`),
+          categoriesPromise,
           supaFetch(
             `/rest/v1/products?is_active=eq.true&product_variants.branch_id=eq.${encodeURIComponent(branch.id)}&product_variants.is_active=eq.true&order=is_featured.desc,created_at.desc&select=id,category_id,name_ar,description_ar,base_price_iqd,compare_at_price_iqd,badge_ar,main_image_url,is_featured,product_variants(id,branch_id,color_name_ar,color_hex,size_label,price_override_iqd,stock_qty,image_url,is_active)`
           ),
