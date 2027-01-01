@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>مول جوهرة العرب — فرع حي الوفاء | متجر الملابس الإلكتروني</title>
+  <meta name="description" content="متجر مول جوهرة العرب للملابس — فرع حي الوفاء، النجف الأشرف. الدفع عند الاستلام والتوصيل السريع." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" />
+  <link rel="canonical" href="https://jawharat-alarab.amnabd.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_IQ" />
+  <meta property="og:title" content="مول جوهرة العرب — فرع حي الوفاء" />
+  <meta property="og:description" content="تصفّح تشكيلة الملابس والمقاسات المتوفرة في فرع حي الوفاء واطلب بالدفع عند الاستلام." />
+  <meta property="og:url" content="https://jawharat-alarab.amnabd.com/" />
+  <meta property="og:image" content="https://jawharat-alarab.amnabd.com/assets/hero.webp" />
+  <meta name="theme-color" content="#12161E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-cream: #FAF7F2;
+      --ink-dark: #12161E;
+      --gold-aa: #8F6210;
+      --emerald-ok: #0E7C5B;
+    }
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--ink-dark);
+      overflow-x: hidden;
+    }
+    .gold-text { color: var(--gold-aa); }
+    .emerald-bg { background-color: var(--emerald-ok); }
+    .emerald-text { color: var(--emerald-ok); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Announcement Bar -->
+  <div class="bg-[#12161E] text-[#FAF7F2] text-xs py-2 px-4">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="statusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+        <span>فرع حي الوفاء — شارع المطار، النجف الأشرف • الدفع نقداً عند الاستلام</span>
+      </div>
+      <button id="openConfigBtn" type="button" class="underline decoration-amber-400/70 hover:text-amber-300 transition font-semibold">
+        <span id="modeBadgeText">وضع المعاينة المحلي — ربط Supabase</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Live Outage Banner (Fail-Closed when Supabase is configured but unreachable) -->
+  <div id="outageBanner" class="hidden bg-rose-700 text-white text-xs sm:text-sm py-2.5 px-4">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span class="font-bold">تعذّر الاتصال بخادم المتجر حالياً — تم إيقاف تأكيد الطلبات مؤقتاً لحماية طلبك.</span>
+      <button id="retryLiveBtn" type="button" class="px-3 py-1 rounded-lg bg-white text-rose-800 font-extrabold text-xs hover:bg-rose-50 transition">
+        إعادة المحاولة
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Header -->
+  <header class="sticky top-0 z-30 bg-[#FAF7F2]/95 backdrop-blur border-b border-stone-200/80">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-right shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-[#12161E] text-amber-400 flex items-center justify-center font-extrabold text-lg shadow-sm border border-amber-500/30">
+          ج
+        </div>
+        <div>
+          <div class="font-extrabold text-base sm:text-lg leading-tight text-[#12161E]">جوهرة العرب</div>
+          <div id="branchSubhead" class="text-[11px] text-stone-500 font-semibold">فرع حي الوفاء • النجف الأشرف</div>
+        </div>
+      </button>
+
+      <!-- Desktop Search -->
+      <div class="hidden md:flex flex-1 max-w-md mx-4">
+        <input id="searchInputDesktop" type="search" aria-label="البحث عن المنتجات" placeholder="ابحث عن جاكيت، فستان، طقم..."
+          class="w-full rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40 focus:border-amber-700" />
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="openFavoritesBtn" type="button" class="relative p-2.5 rounded-xl bg-white border border-stone-200 hover:border-stone-400 transition" aria-label="المفضلة">
+          <svg class="w-5 h-5 text-stone-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+          <span id="favCountBadge" class="hidden absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <button id="openOrdersBtn" type="button" aria-label="طلباتي" class="relative px-3 py-2.5 rounded-xl bg-white border border-stone-200 hover:border-stone-400 transition flex items-center gap-1.5 text-sm font-bold text-stone-800">
+          <svg class="w-4 h-4 text-stone-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span class="hidden sm:inline">طلباتي</span>
+          <span id="ordersCountBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-[#12161E] text-amber-300 text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <button id="openCartBtn" type="button" aria-label="سلة التسوق" class="relative px-3.5 py-2.5 rounded-xl bg-[#12161E] text-white hover:bg-stone-800 transition flex items-center gap-2 text-sm font-bold shadow-sm">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>السلة</span>
+          <span id="cartCountBadge" class="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-[#12161E] text-xs font-extrabold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search -->
+    <div class="md:hidden px-4 pb-3">
+      <input id="searchInputMobile" type="search" aria-label="البحث عن المنتجات" placeholder="ابحث عن قطعة ملابس في فرع حي الوفاء..."
+        class="w-full rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-6">
+
+    <!-- Compact Mobile-First Hero Banner -->
+    <section id="heroSection" class="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#12161E] text-white shadow-md">
+      <img src="assets/hero.webp" alt="تشكيلة مول جوهرة العرب للملابس" width="1200" height="675" decoding="async" fetchpriority="high"
+        class="w-full h-36 sm:h-60 object-cover opacity-55" />
+      <div class="absolute inset-0 bg-gradient-to-l from-[#12161E]/92 via-[#12161E]/68 to-transparent flex items-center">
+        <div class="p-4 sm:p-8 max-w-xl space-y-2 sm:space-y-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold">
+            تشكيلة الموسم • فرع حي الوفاء
+          </span>
+          <h1 class="text-lg sm:text-3xl font-extrabold leading-snug">
+            أناقة يومية من <span class="text-amber-400">مول جوهرة العرب</span> إلى باب بيتك
+          </h1>
+          <p class="hidden sm:block text-stone-200 text-xs sm:text-sm leading-relaxed">
+            تصفّح المقاسات والألوان المتوفرة فعلياً في فرع حي الوفاء واطلب خلال ثوانٍ بدون إنشاء حساب — توصيل سريع داخل النجف والكوفة أو استلام مجاني.
+          </p>
+          <div class="flex flex-wrap gap-2 pt-0.5">
+            <button id="heroShopBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#12161E] font-extrabold text-xs sm:text-sm transition">
+              تصفّح التشكيلة الآن
+            </button>
+            <button id="heroTrackBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-xs sm:text-sm transition">
+              تتبّع طلباتي
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Trust Strip -->
+    <section id="trustStrip" class="flex sm:grid sm:grid-cols-3 gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div class="min-w-[210px] sm:min-w-0 bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 border border-stone-200/80 flex items-center gap-2.5 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0">✓</div>
+        <div>
+          <div class="font-bold text-xs sm:text-sm">الدفع عند الاستلام</div>
+          <div class="text-[11px] text-stone-500">بدون حساب أو بطاقة</div>
+        </div>
+      </div>
+      <div class="min-w-[210px] sm:min-w-0 bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 border border-stone-200/80 flex items-center gap-2.5 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center font-bold text-sm shrink-0">⚡</div>
+        <div>
+          <div class="font-bold text-xs sm:text-sm">توصيل سريع بالنجف</div>
+          <div class="text-[11px] text-stone-500">من 2,000 د.ع أو استلام مجاني</div>
+        </div>
+      </div>
+      <div class="min-w-[210px] sm:min-w-0 bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 border border-stone-200/80 flex items-center gap-2.5 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-800 flex items-center justify-center font-bold text-sm shrink-0">🛡️</div>
+        <div>
+          <div class="font-bold text-xs sm:text-sm">مخزون حي من الفرع</div>
+          <div class="text-[11px] text-stone-500">يُحجز فور تأكيد الطلب</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters & Sort Toolbar -->
+    <section id="catalogSection" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="categoryChips" role="group" aria-label="تصفية المنتجات حسب التصنيف" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div class="flex items-center gap-2">
+          <label for="sortSelect" class="text-xs font-bold text-stone-600">الترتيب:</label>
+          <select id="sortSelect" class="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+            <option value="featured">الأكثر تميّزاً</option>
+            <option value="price-asc">السعر: من الأقل للأعلى</option>
+            <option value="price-desc">السعر: من الأعلى للأقل</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loadingBanner" role="status" aria-live="polite" class="hidden bg-white rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-500 font-semibold">
+        جاري تحميل تشكيلة فرع حي الوفاء...
+        <div class="mobile-skeleton-grid" aria-hidden="true">
+          <div class="mobile-skeleton-card"><div class="mobile-skeleton-image"></div><div class="mobile-skeleton-line"></div><div class="mobile-skeleton-line"></div></div>
+          <div class="mobile-skeleton-card"><div class="mobile-skeleton-image"></div><div class="mobile-skeleton-line"></div><div class="mobile-skeleton-line"></div></div>
+          <div class="mobile-skeleton-card"><div class="mobile-skeleton-image"></div><div class="mobile-skeleton-line"></div><div class="mobile-skeleton-line"></div></div>
+          <div class="mobile-skeleton-card"><div class="mobile-skeleton-image"></div><div class="mobile-skeleton-line"></div><div class="mobile-skeleton-line"></div></div>
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl p-10 border border-stone-200 text-center space-y-2">
+        <div id="emptyStateTitle" class="text-lg font-extrabold text-stone-800">لا توجد نتائج مطابقة للبحث</div>
+        <p id="emptyStateSub" class="text-sm text-stone-500">جرّب مسح نص البحث أو اختيار تصنيف "الكل".</p>
+        <button id="resetFiltersBtn" type="button" class="mt-2 px-4 py-2 rounded-xl bg-[#12161E] text-white text-xs font-bold">
+          عرض كل المنتجات
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-12 bg-[#12161E] text-stone-300 py-8 px-4">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+      <div class="space-y-1">
+        <div class="text-white font-extrabold text-base">مول جوهرة العرب — فرع حي الوفاء</div>
+        <div>النجف الأشرف • حي الوفاء • شارع المطار</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="footerConfigBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-300 font-bold transition">
+          إعدادات الربط الحي (Supabase)
+        </button>
+        <button id="footerReloadBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition">
+          تحديث الكتالوج
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Product Detail Modal -->
+  <div id="productModal" role="dialog" aria-modal="true" aria-label="تفاصيل القطعة" class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200">
+      <div class="sticky top-0 bg-white/95 backdrop-blur px-5 py-3.5 border-b border-stone-100 flex items-center justify-between">
+        <h2 class="font-extrabold text-base">تفاصيل القطعة</h2>
+        <button id="closeProductModalBtn" type="button" aria-label="إغلاق" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="productModalBody" class="p-5 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- Cart Slide-Over Drawer -->
+  <div id="cartDrawer" role="dialog" aria-modal="true" aria-label="سلة التسوق" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-[#FAF7F2] w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="bg-white px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <h2 class="font-extrabold text-lg">سلة التسوق</h2>
+        <button id="closeCartBtn" type="button" aria-label="إغلاق السلة" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="cartItemsList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+      <div id="cartFooter" class="bg-white p-4 border-t border-stone-200 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" role="dialog" aria-modal="true" aria-label="إتمام الطلب" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-stone-200">
+      <div class="sticky top-0 bg-white px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <h2 class="font-extrabold text-base">إتمام الطلب (الدفع عند الاستلام)</h2>
+        <button id="closeCheckoutBtn" type="button" aria-label="إغلاق الدفع" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <form id="checkoutForm" class="p-5 space-y-4">
+        <div id="previewNoticeBox" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs text-amber-900 font-bold">
+          وضع معاينة محلي فقط — لن يُرسل أي طلب فعلي إلى الفرع قبل تفعيل الربط الحي بـ Supabase.
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="fulfillDeliveryBtn" aria-pressed="true" class="py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold transition">
+            توصيل محلي
+          </button>
+          <button type="button" id="fulfillPickupBtn" aria-pressed="false" class="py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold transition">
+            استلام من حي الوفاء (مجاني)
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <label for="custNameInput" class="block text-xs font-bold text-stone-700">الاسم الكامل</label>
+          <input id="custNameInput" type="text" autocomplete="name" required minlength="2" placeholder="مثال: أحمد علي حسين"
+            class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/40" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="custPhoneInput" class="block text-xs font-bold text-stone-700">رقم الهاتف العراقي</label>
+          <input id="custPhoneInput" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="07801234567"
+            class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-left focus:outline-none focus:ring-2 focus:ring-emerald-600/40" />
+        </div>
+
+        <div id="deliveryFieldsWrap" class="space-y-3">
+          <div class="space-y-1">
+            <label for="areaSelect" class="block text-xs font-bold text-stone-700">منطقة التوصيل</label>
+            <select id="areaSelect" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/40"></select>
+          </div>
+          <div class="space-y-1">
+            <label for="addressInput" class="block text-xs font-bold text-stone-700">أقرب نقطة دالة</label>
+            <input id="addressInput" type="text" autocomplete="street-address" placeholder="مثال: قرب جامع حي الوفاء - الشارع العام"
+              class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/40" />
+          </div>
+        </div>
+
+        <!-- Turnstile Widget Container (Live Mode) -->
+        <div id="turnstileBox" class="hidden rounded-2xl border border-stone-200 bg-stone-50 p-3 flex flex-col items-center justify-center gap-1.5">
+          <div id="turnstileMount"></div>
+          <div id="turnstileStatus" class="text-[11px] text-stone-500">أكمل التحقق الأمني قبل تأكيد الطلب</div>
+          <button id="retryTurnstileBtn" type="button" class="hidden text-xs font-bold text-amber-800 underline">إعادة تحميل التحقق الأمني</button>
+        </div>
+
+        <div class="rounded-2xl bg-[#FAF7F2] p-4 border border-stone-200 space-y-1.5 text-sm">
+          <div class="flex justify-between text-stone-600">
+            <span>مجموع المنتجات</span>
+            <span id="checkoutSubtotal" class="font-bold">0 د.ع</span>
+          </div>
+          <div class="flex justify-between text-stone-600">
+            <span>أجرة التوصيل</span>
+            <span id="checkoutDeliveryFee" class="font-bold">0 د.ع</span>
+          </div>
+          <div class="flex justify-between text-base font-extrabold pt-1.5 border-t border-stone-200">
+            <span>الإجمالي النهائي</span>
+            <span id="checkoutTotal" class="gold-text">0 د.ع</span>
+          </div>
+        </div>
+
+        <button id="submitOrderBtn" type="submit" class="w-full py-3.5 rounded-xl emerald-bg hover:opacity-95 disabled:opacity-45 text-white font-extrabold text-sm transition shadow-sm">
+          تأكيد الطلب الآن (نقداً عند الاستلام)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Orders & Favorites Modal -->
+  <div id="listModal" role="dialog" aria-modal="true" aria-label="قائمة الطلبات أو المفضلة" class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-stone-200">
+      <div class="sticky top-0 bg-white px-5 py-4 border-b border-stone-100 flex items-center justify-between gap-2">
+        <h2 id="listModalTitle" class="font-extrabold text-base">طلباتي</h2>
+        <div class="flex items-center gap-2">
+          <button id="refreshOrdersBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold">تحديث الحالات</button>
+          <button id="clearOrdersHistoryBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">مسح السجل</button>
+          <button id="closeListModalBtn" type="button" aria-label="إغلاق" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
+        </div>
+      </div>
+      <div id="listModalBody" class="p-5 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Live Backend Configuration Modal -->
+  <div id="configModal" role="dialog" aria-modal="true" aria-label="إعدادات الربط الحي" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-stone-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <h2 class="font-extrabold text-base">إعدادات الربط الحي (Supabase + Turnstile)</h2>
+        <button id="closeConfigBtn" type="button" aria-label="إغلاق الإعدادات" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <form id="configForm" class="p-5 space-y-3.5 text-sm">
+        <p class="text-xs text-stone-600 leading-relaxed">
+          لربط الموقع بمشروع Supabase الحي (<code>gzabhpiglfabergznjoj</code>) أدخل المفاتيح العامة فقط. في حال انقطاع الاتصال لاحقاً يُوقف تأكيد الطلب تلقائياً (Fail-Closed).
+        </p>
+        <div class="space-y-1">
+          <label for="cfgUrl" class="block text-xs font-bold text-stone-700">SUPABASE_URL</label>
+          <input id="cfgUrl" type="url" dir="ltr" placeholder="https://gzabhpiglfabergznjoj.supabase.co"
+            class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-left" />
+        </div>
+        <div class="space-y-1">
+          <label for="cfgAnon" class="block text-xs font-bold text-stone-700">SUPABASE_ANON_KEY (مفتاح عام)</label>
+          <input id="cfgAnon" type="text" dir="ltr" placeholder="eyJhbGciOi..."
+            class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-left" />
+        </div>
+        <div class="space-y-1">
+          <label for="cfgTurnstile" class="block text-xs font-bold text-stone-700">TURNSTILE_SITE_KEY (مفتاح عام)</label>
+          <input id="cfgTurnstile" type="text" dir="ltr" placeholder="0x4AAAAAAA..."
+            class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-left" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#12161E] text-white font-extrabold text-xs">حفظ وتفعيل الربط الحي</button>
+          <button id="clearConfigBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs">وضع المعاينة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-[#12161E] text-white text-xs sm:text-sm font-bold shadow-xl border border-amber-400/30"></div>
+
+  <script>
+    // =========================================================================
+    // Production Deployment Config (Set SUPABASE_ANON_KEY & TURNSTILE_SITE_KEY
+    // when deploying to Cloudflare Pages on https://jawharat-alarab.amnabd.com)
+    // =========================================================================
+    const DEFAULT_CONFIG = {
+      SUPABASE_URL: "https://gzabhpiglfabergznjoj.supabase.co",
+      SUPABASE_ANON_KEY: "",
+      TURNSTILE_SITE_KEY: "",
+      BRANCH_SLUG: "hay-al-wafaa"
+    };
+
+    const FETCH_TIMEOUT_MS = 12000;
+    const ORDER_RETENTION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+    const DEMO_DATA = {
+      branch: {
+        id: "demo-branch",
+        slug: "hay-al-wafaa",
+        name_ar: "فرع حي الوفاء",
+        address_ar: "النجف الأشرف - حي الوفاء - شارع المطار",
+        whatsapp_phone: "9647830960059"
+      },
+      categories: [
+        { id: "men", slug: "men", name_ar: "رجالي" },
+        { id: "women", slug: "women", name_ar: "نسائي" },
+        { id: "youth-kids", slug: "youth-kids", name_ar: "شبابي وأطفال" }
+      ],
+      deliveryAreas: [
+        { id: "area-1", name_ar: "حي الوفاء (توصيل سريع)", fee_iqd: 2000 },
+        { id: "area-2", name_ar: "حي الميلاد / حي السلام / الجمعية", fee_iqd: 3000 },
+        { id: "area-3", name_ar: "مركز النجف / حي الأمير / الغدير", fee_iqd: 3000 },
+        { id: "area-4", name_ar: "الكوفة وضواحيها", fee_iqd: 4000 }
+      ],
+      products: [
+        {
+          id: "p-1",
+          category_id: "men",
+          name_ar: "جاكيت بليزر كاجوال كلاسيك",
+          description_ar: "بليزر رجالي بخامة كتان مريحة وقصة عصرية متوفر في فرع حي الوفاء.",
+          base_price_iqd: 65000,
+          compare_at_price_iqd: 78000,
+          badge_ar: "خصم 17%",
+          main_image_url: "assets/p1.webp",
+          is_featured: true,
+          variants: [
+            { id: "v-101", color_name_ar: "كحلي داكن", color_hex: "#1E293B", size_label: "L", stock_qty: 8, price_override_iqd: null },
+            { id: "v-102", color_name_ar: "كحلي داكن", color_hex: "#1E293B", size_label: "XL", stock_qty: 3, price_override_iqd: null },
+            { id: "v-103", color_name_ar: "كحلي داكن", color_hex: "#1E293B", size_label: "XXL", stock_qty: 0, price_override_iqd: null }
+          ]
+        },
+        {
+          id: "p-2",
+          category_id: "women",
+          name_ar: "فستان بليسيه محتشم بحزام ذهبي",
+          description_ar: "فستان طويل بكسرات ناعمة وانسيابية عالية مع حزام خصر ذهبي رفيع.",
+          base_price_iqd: 54000,
+          compare_at_price_iqd: 65000,
+          badge_ar: "الأكثر طلباً",
+          main_image_url: "assets/p2.webp",
+          is_featured: true,
+          variants: [
+            { id: "v-201", color_name_ar: "أخضر مريمي", color_hex: "#8FA392", size_label: "M", stock_qty: 6, price_override_iqd: null },
+            { id: "v-202", color_name_ar: "أخضر مريمي", color_hex: "#8FA392", size_label: "L", stock_qty: 4, price_override_iqd: null },
+            { id: "v-203", color_name_ar: "أخضر مريمي", color_hex: "#8FA392", size_label: "XL", stock_qty: 2, price_override_iqd: null }
+          ]
+        },
+        {
+          id: "p-3",
+          category_id: "youth-kids",
+          name_ar: "طقم هودي محبوك مع جينز كاجوال",
+          description_ar: "طقم شبابي دافئ ومريح للاستخدام اليومي بخامة قطنية عالية الجودة.",
+          base_price_iqd: 49000,
+          compare_at_price_iqd: 58000,
+          badge_ar: "طقم متكامل",
+          main_image_url: "assets/p3.webp",
+          is_featured: true,
+          variants: [
+            { id: "v-301", color_name_ar: "بيج / جينز", color_hex: "#CFC1AD", size_label: "10-12 سنة", stock_qty: 5, price_override_iqd: null },
+            { id: "v-302", color_name_ar: "بيج / جينز", color_hex: "#CFC1AD", size_label: "S", stock_qty: 3, price_override_iqd: null }
+          ]
+        },
+        {
+          id: "p-4",
+          category_id: "men",
+          name_ar: "قميص أوفرشيرت زيتوني فاخر",
+          description_ar: "قصة رجالية مريحة تصلح للارتداء المفتوح أو المغلق بجيوب صدر عملية.",
+          base_price_iqd: 38000,
+          compare_at_price_iqd: 45000,
+          badge_ar: "وصل حديثاً",
+          main_image_url: "assets/p4.webp",
+          is_featured: false,
+          variants: [
+            { id: "v-401", color_name_ar: "زيتوني", color_hex: "#556B2F", size_label: "M", stock_qty: 7, price_override_iqd: null },
+            { id: "v-402", color_name_ar: "زيتوني", color_hex: "#556B2F", size_label: "L", stock_qty: 5, price_override_iqd: null },
+            { id: "v-403", color_name_ar: "زيتوني", color_hex: "#556B2F", size_label: "XL", stock_qty: 4, price_override_iqd: null }
+          ]
+        },
+        {
+          id: "p-5",
+          category_id: "women",
+          name_ar: "معطف عباية أسود بتطريز ذهبي",
+          description_ar: "تصميم أنيق للمناسبات والطلعات اليومية بخامة كريب ناعمة وتفاصيل ذهبية راقية.",
+          base_price_iqd: 72000,
+          compare_at_price_iqd: 85000,
+          badge_ar: "إصدار محدود",
+          main_image_url: "assets/p5.webp",
+          is_featured: true,
+          variants: [
+            { id: "v-501", color_name_ar: "أسود / ذهبي", color_hex: "#18181B", size_label: "54", stock_qty: 4, price_override_iqd: null },
+            { id: "v-502", color_name_ar: "أسود / ذهبي", color_hex: "#18181B", size_label: "56", stock_qty: 3, price_override_iqd: null },
+            { id: "v-503", color_name_ar: "أسود / ذهبي", color_hex: "#18181B", size_label: "58", stock_qty: 1, price_override_iqd: null }
+          ]
+        }
+      ]
+    };
+
+    const safeStore = {
+      get(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch { /* restricted storage */ }
+      },
+      remove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch { /* restricted storage */ }
+      }
+    };
+
+    function genUuid() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+      }
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
+    }
+
+    function sanitizeHexColor(hex) {
+      return /^#[0-9A-Fa-f]{6}$/.test(String(hex || "")) ? hex : "#333333";
+    }
+
+    function formatIqd(amount) {
+      return Number(amount || 0).toLocaleString("en-US") + " د.ع";
+    }
+
+    function normalizeIraqiPhone(input) {
+      const arabicMap = { "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9","۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9" };
+      let cleaned = String(input || "").replace(/[٠-٩۰-۹]/g, (d) => arabicMap[d] || d).replace(/\D/g, "");
+      if (cleaned.startsWith("009647") && cleaned.length === 15) cleaned = "0" + cleaned.slice(5);
+      else if (cleaned.startsWith("9647") && cleaned.length === 13) cleaned = "0" + cleaned.slice(3);
+      return cleaned;
+    }
+
+    function isValidIraqiPhone(input) {
+      return /^07[0-9]{9}$/.test(normalizeIraqiPhone(input));
+    }
+
+    function statusLabelAr(status) {
+      const map = {
+        pending: "قيد المراجعة",
+        confirmed: "تم تأكيد الطلب",
+        preparing: "قيد التجهيز في فرع حي الوفاء",
+        out_for_delivery: "مع مندوب التوصيل",
+        ready_for_pickup: "جاهز للاستلام من الفرع",
+        delivered: "تم التسليم",
+        cancelled: "ملغى"
+      };
+      return map[status] || status;
+    }
+
+    function errorMessageAr(code) {
+      const c = String(code || "");
+      if (c.includes("OUT_OF_STOCK") || c.includes("INSUFFICIENT_STOCK")) return "عذراً، الكمية المطلوبة غير متوفرة حالياً في المخزون";
+      if (c.includes("INVALID_PHONE") || c.includes("INVALID_IRAQI_PHONE")) return "يرجى إدخال رقم هاتف عراقي صحيح يبدأ بـ 07";
+      if (c.includes("ADDRESS_REQUIRED")) return "يرجى كتابة أقرب نقطة دالة للتوصيل";
+      if (c.includes("VARIANT_NOT_FOUND")) return "أحد المقاسات المختارة لم يعد متوفراً في هذا الفرع";
+      if (c.includes("INVALID_DELIVERY_AREA") || c.includes("DELIVERY_AREA_NOT_FOUND")) return "يرجى اختيار منطقة توصيل صالحة";
+      if (c.includes("MAX_QTY_EXCEEDED") || c.includes("MAX_QTY_PER_VARIANT_EXCEEDED")) return "تجاوزت الحد الأقصى المسموح به للكمية";
+      if (c.includes("CAPTCHA_REQUIRED") || c.includes("CAPTCHA_FAILED")) return "يرجى إكمال التحقق الأمني قبل تأكيد الطلب";
+      if (c.includes("CAPTCHA_MISCONFIGURED")) return "خدمة التحقق الأمني غير مهيأة حالياً، يرجى التواصل مع الفرع";
+      if (c.includes("RATE_LIMITED")) return "أرسلت طلبات كثيرة خلال دقيقة، انتظر قليلاً ثم حاول مجدداً";
+      if (c.includes("PRICE_CHANGED")) return "تغيّر السعر أو أجرة التوصيل — راجع الإجمالي الجديد ثم أكّد مرة أخرى";
+  if (c.includes("MAX_ORDER_ITEMS_EXCEEDED")) return "الحد الأقصى للطلب الواحد 50 قطعة";
+  if (c.includes("INVALID_CUSTOMER_NAME")) return "يرجى إدخال الاسم الكامل بشكل صحيح";
+      if (c.includes("TIMEOUT") || c.includes("AbortError")) return "انتهت مهلة الاتصال بالخادم، لم يتأكد الطلب بعد — أعد المحاولة";
+      return "تعذّر إتمام الطلب حالياً، تحقق من الإنترنت وحاول مجدداً";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    const savedCfg = safeStore.get("ja_web_config", null);
+    const state = {
+      config: {
+        SUPABASE_URL: (savedCfg && savedCfg.SUPABASE_URL) || DEFAULT_CONFIG.SUPABASE_URL,
+        SUPABASE_ANON_KEY: (savedCfg && savedCfg.SUPABASE_ANON_KEY) || DEFAULT_CONFIG.SUPABASE_ANON_KEY,
+        TURNSTILE_SITE_KEY: (savedCfg && savedCfg.TURNSTILE_SITE_KEY) || DEFAULT_CONFIG.TURNSTILE_SITE_KEY,
+        BRANCH_SLUG: DEFAULT_CONFIG.BRANCH_SLUG
+      },
+      // Strict separation: configuredLive = credentials exist; isLive = live catalog verified; connectionFailed = fail-closed outage
+      isLive: false,
+      connectionFailed: false,
+      branch: DEMO_DATA.branch,
+      categories: [],
+      products: [],
+      deliveryAreas: [],
+      selectedCategoryId: null,
+      searchQuery: "",
+      sortBy: "featured",
+      cart: [],
+      favorites: new Set(),
+      orders: [],
+      pendingRequestId: genUuid(),
+      fulfillment: "delivery",
+      selectedAreaId: "",
+      turnstileToken: "",
+      turnstileWidgetId: null,
+      isSubmitting: false,
+      activeProductId: null,
+      activeVariantId: null
+    };
+
+    function isConfigLive() {
+      return state.config.SUPABASE_URL.startsWith("https://") && state.config.SUPABASE_ANON_KEY.trim().length > 10;
+    }
+
+    function storagePrefix() {
+      return isConfigLive() ? "ja_live_" : "ja_demo_";
+    }
+
+    function loadScopedStorage() {
+      const p = storagePrefix();
+      state.cart = safeStore.get(p + "cart", []);
+      state.favorites = new Set(safeStore.get(p + "favs", []));
+      const rawOrders = safeStore.get(p + "orders", []);
+      const now = Date.now();
+      state.orders = Array.isArray(rawOrders)
+        ? rawOrders.filter((o) => !o.savedAt || (now - o.savedAt) < ORDER_RETENTION_MS)
+        : [];
+      safeStore.set(p + "orders", state.orders);
+
+      const savedReqId = safeStore.get(p + "req_id", null);
+      state.pendingRequestId = typeof savedReqId === "string" && savedReqId.length >= 32 ? savedReqId : genUuid();
+      safeStore.set(p + "req_id", state.pendingRequestId);
+    }
+
+    function rotatePendingRequestId() {
+      state.pendingRequestId = genUuid();
+      safeStore.set(storagePrefix() + "req_id", state.pendingRequestId);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    async function supaFetch(path, options = {}) {
+      const url = `${state.config.SUPABASE_URL.replace(/\/$/, "")}${path}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+      const headers = Object.assign({
+        apikey: state.config.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${state.config.SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json"
+      }, options.headers || {});
+
+      try {
+        const res = await fetch(url, Object.assign({}, options, { headers, signal: controller.signal }));
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        if (!res.ok) {
+          const errCode = (data && (data.error || data.message)) || `HTTP_${res.status}`;
+          throw new Error(errCode);
+        }
+        return data;
+      } catch (err) {
+        if (err && err.name === "AbortError") throw new Error("TIMEOUT");
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadCatalog() {
+      const loadingEl = document.getElementById("loadingBanner");
+      const modeText = document.getElementById("modeBadgeText");
+      const statusDot = document.getElementById("statusDot");
+      const outageBanner = document.getElementById("outageBanner");
+
+      loadScopedStorage();
+
+      if (!isConfigLive()) {
+        // Explicit unconfigured preview mode
+        state.isLive = false;
+        state.connectionFailed = false;
+        state.branch = DEMO_DATA.branch;
+        state.categories = DEMO_DATA.categories;
+        state.products = DEMO_DATA.products;
+        state.deliveryAreas = DEMO_DATA.deliveryAreas;
+        state.selectedAreaId = state.deliveryAreas[0]?.id || "";
+        outageBanner.classList.add("hidden");
+        statusDot.className = "inline-block w-2 h-2 rounded-full bg-amber-400";
+        modeText.textContent = "وضع المعاينة المحلي — ربط Supabase";
+      syncCartWithCatalog();
+        renderAll();
+        return;
+      }
+
+      loadingEl.classList.remove("hidden");
+      outageBanner.classList.add("hidden");
+      try {
+        const branches = await supaFetch(
+          `/rest/v1/branches?slug=eq.${encodeURIComponent(state.config.BRANCH_SLUG)}&is_active=eq.true&select=id,slug,name_ar,address_ar,whatsapp_phone`
+        );
+        if (!Array.isArray(branches) || branches.length === 0) throw new Error("BRANCH_NOT_FOUND");
+        const branch = branches[0];
+
+        const [cats, prods, areas] = await Promise.all([
+          supaFetch(`/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`),
+          supaFetch(
+            `/rest/v1/products?is_active=eq.true&product_variants.branch_id=eq.${encodeURIComponent(branch.id)}&product_variants.is_active=eq.true&order=is_featured.desc,created_at.desc&select=id,category_id,name_ar,description_ar,base_price_iqd,compare_at_price_iqd,badge_ar,main_image_url,is_featured,product_variants(id,branch_id,color_name_ar,color_hex,size_label,price_override_iqd,stock_qty,image_url,is_active)`
+          ),
+          supaFetch(
+            `/rest/v1/delivery_areas?branch_id=eq.${encodeURIComponent(branch.id)}&is_active=eq.true&order=sort_order.asc&select=id,name_ar,fee_iqd`
+          )
+        ]);
+
+        state.isLive = true;
+        state.connectionFailed = false;
+        state.branch = branch;
+        state.categories = cats || [];
+        state.products = (prods || []).map((p) => ({
+          ...p,
+          variants: (p.product_variants || []).filter((v) => v.branch_id === branch.id && v.is_active)
+        }));
+        state.deliveryAreas = areas || [];
+        state.selectedAreaId = state.deliveryAreas[0]?.id || "";
+        statusDot.className = "inline-block w-2 h-2 rounded-full bg-emerald-400";
+        modeText.textContent = "متصل حيّاً بـ Supabase ✓ (تعديل الإعدادات)";
+        showToast("تم تحميل الكتالوج الحي من فرع حي الوفاء");
+      syncCartWithCatalog();
+      } catch (err) {
+        console.error('Catalog load failed:', err);
+        // FAIL-CLOSED: NEVER fall back to DEMO_DATA or fake orders when live Supabase is configured!
+        state.isLive = false;
+        state.connectionFailed = true;
+        state.categories = [];
+        state.products = [];
+        state.deliveryAreas = [];
+        state.selectedAreaId = "";
+        outageBanner.classList.remove("hidden");
+        statusDot.className = "inline-block w-2 h-2 rounded-full bg-rose-500";
+        modeText.textContent = "تعذّر الاتصال الحي — الطلبات متوقفة";
+        showToast("تعذّر الاتصال بخادم المتجر، أعد المحاولة");
+      } finally {
+        loadingEl.classList.add("hidden");
+        renderAll();
+      }
+    }
+
+    // مطابقة السلة المحفوظة مع الأسعار والمخزون الحاليين
+function syncCartWithCatalog() {
+  const before = JSON.stringify(state.cart);
+  state.cart = (Array.isArray(state.cart) ? state.cart : []).map((item) => {
+    const p = state.products.find((x) => x.id === item.productId);
+    const v = p && (p.variants || []).find((x) => x.id === item.variantId);
+    if (!v || v.stock_qty <= 0) return null;
+    return { ...item, productNameAr: p.name_ar, unitPriceIqd: v.price_override_iqd || p.base_price_iqd,
+      maxStock: v.stock_qty, qty: Math.min(item.qty, v.stock_qty, 20) };
+  }).filter(Boolean);
+  if (JSON.stringify(state.cart) === before) return;
+  rotatePendingRequestId();
+  safeStore.set(storagePrefix() + "cart", state.cart);
+  showToast("تم تحديث سلتك حسب الأسعار والكميات المتوفرة حالياً");
+}
+
+function renderBadges() {
+      const cartQty = state.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("cartCountBadge").textContent = String(cartQty);
+
+      const favBadge = document.getElementById("favCountBadge");
+      favBadge.textContent = String(state.favorites.size);
+      favBadge.classList.toggle("hidden", state.favorites.size === 0);
+
+      const ordBadge = document.getElementById("ordersCountBadge");
+      ordBadge.textContent = String(state.orders.length);
+      ordBadge.classList.toggle("hidden", state.orders.length === 0);
+
+      document.getElementById("branchSubhead").textContent = `${state.branch.name_ar} • النجف الأشرف`;
+    }
+
+    function renderCategories() {
+      const container = document.getElementById("categoryChips");
+      const allActive = state.selectedCategoryId === null;
+      let html = `<button type="button" data-cat="" aria-pressed="${allActive}" class="px-4 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition ${
+        allActive ? "bg-[#12161E] text-amber-300 shadow-sm" : "bg-white border border-stone-200 text-stone-700 hover:border-stone-400"
+      }">الكل</button>`;
+
+      for (const cat of state.categories) {
+        const active = state.selectedCategoryId === cat.id;
+        html += `<button type="button" data-cat="${escapeHtml(cat.id)}" aria-pressed="${active}" class="px-4 py-2 rounded-full text-xs font-extrabold whitespace-nowrap transition ${
+          active ? "bg-[#12161E] text-amber-300 shadow-sm" : "bg-white border border-stone-200 text-stone-700 hover:border-stone-400"
+        }">${escapeHtml(cat.name_ar)}</button>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      const empty = document.getElementById("emptyState");
+      const emptyTitle = document.getElementById("emptyStateTitle");
+      const emptySub = document.getElementById("emptyStateSub");
+
+      if (state.connectionFailed) {
+        grid.innerHTML = "";
+        emptyTitle.textContent = "تعذّر تحميل المنتجات من المتجر";
+        emptySub.textContent = "تحقق من اتصالك بالإنترنت ثم اضغط على «إعادة المحاولة» في الأعلى.";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      const q = state.searchQuery.trim().toLowerCase();
+      let list = state.products.filter((p) => {
+        const matchCat = state.selectedCategoryId === null || p.category_id === state.selectedCategoryId;
+        const matchQ = !q || (p.name_ar || "").toLowerCase().includes(q) || (p.description_ar || "").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      if (state.sortBy === "price-asc") list = [...list].sort((a, b) => a.base_price_iqd - b.base_price_iqd);
+      else if (state.sortBy === "price-desc") list = [...list].sort((a, b) => b.base_price_iqd - a.base_price_iqd);
+
+      if (list.length === 0) {
+        grid.innerHTML = "";
+        emptyTitle.textContent = "لا توجد نتائج مطابقة للبحث";
+        emptySub.textContent = "جرّب مسح نص البحث أو اختيار تصنيف \"الكل\".";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = list.map((p) => {
+        const availCount = (p.variants || []).filter((v) => v.stock_qty > 0).length;
+        const isFav = state.favorites.has(p.id);
+        const imgHtml = p.main_image_url
+          ? `<img src="${escapeHtml(p.main_image_url)}" alt="${escapeHtml(p.name_ar)}" width="640" height="640" loading="lazy" decoding="async" class="w-full h-56 object-cover group-hover:scale-103 transition duration-300" />`
+          : `<div class="w-full h-56 bg-stone-200 flex items-center justify-center text-stone-500 text-sm font-bold">صورة المنتج</div>`;
+
+        return `
+          <article class="group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
+            <div class="relative overflow-hidden cursor-pointer" data-open-product="${escapeHtml(p.id)}">
+              ${imgHtml}
+              ${p.badge_ar ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#12161E]/85 text-amber-300 text-[11px] font-extrabold">${escapeHtml(p.badge_ar)}</span>` : ""}
+              <button type="button" data-toggle-fav="${escapeHtml(p.id)}" aria-label="${isFav ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}" aria-pressed="${isFav}"
+                class="absolute top-3 left-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center transition">
+                <span class="${isFav ? "text-rose-600" : "text-stone-400"} text-base">${isFav ? "♥" : "♡"}</span>
+              </button>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div class="space-y-1.5 cursor-pointer" data-open-product="${escapeHtml(p.id)}">
+                <h3 class="font-extrabold text-base text-[#12161E] leading-snug">${escapeHtml(p.name_ar)}</h3>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-base gold-text">${formatIqd(p.base_price_iqd)}</span>
+                  ${p.compare_at_price_iqd ? `<span class="text-xs text-stone-400 line-through">${formatIqd(p.compare_at_price_iqd)}</span>` : ""}
+                </div>
+                <div class="text-xs ${availCount > 0 ? "emerald-text" : "text-rose-600"} font-bold">
+                  ${availCount > 0 ? `${availCount} مقاسات متوفرة في فرع حي الوفاء` : "نفذت الكمية حالياً"}
+                </div>
+              </div>
+              <button type="button" data-open-product="${escapeHtml(p.id)}"
+                class="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-[#12161E] hover:text-white text-[#12161E] font-extrabold text-xs transition">
+                اختر اللون والمقاس
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openProductModal(productId) {
+      const p = state.products.find((item) => item.id === productId);
+      if (!p) return;
+      state.activeProductId = p.id;
+      const firstAvail = (p.variants || []).find((v) => v.stock_qty > 0) || (p.variants || [])[0];
+      state.activeVariantId = firstAvail ? firstAvail.id : null;
+      renderProductModal();
+      document.getElementById("productModal").classList.remove("hidden");
+    }
+
+    function renderProductModal() {
+      const p = state.products.find((item) => item.id === state.activeProductId);
+      if (!p) return;
+      const selected = (p.variants || []).find((v) => v.id === state.activeVariantId);
+      const price = (selected && selected.price_override_iqd) || p.base_price_iqd;
+      const img = (selected && selected.image_url) || p.main_image_url;
+
+      const variantsHtml = (p.variants || []).map((v) => {
+        const isSel = v.id === state.activeVariantId;
+        const disabled = v.stock_qty <= 0;
+        const safeColor = sanitizeHexColor(v.color_hex);
+        return `
+          <button type="button" data-select-variant="${escapeHtml(v.id)}" aria-pressed="${isSel}" ${disabled ? "disabled" : ""}
+            class="px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition ${
+              disabled
+                ? "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed line-through"
+                : isSel
+                  ? "bg-[#12161E] border-[#12161E] text-amber-300 shadow-sm"
+                  : "bg-white border-stone-300 text-stone-800 hover:border-stone-500"
+            }">
+            <span class="w-3.5 h-3.5 rounded-full border border-black/20 inline-block" style="background-color:${safeColor}"></span>
+            <span>${escapeHtml(v.color_name_ar)} • ${escapeHtml(v.size_label)}</span>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("productModalBody").innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="rounded-2xl overflow-hidden bg-stone-100">
+            ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.name_ar)}" decoding="async" class="w-full h-64 sm:h-72 object-cover" />` : ""}
+          </div>
+          <div class="flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              ${p.badge_ar ? `<span class="inline-block px-2.5 py-1 rounded-full bg-emerald-50 emerald-text text-xs font-extrabold">${escapeHtml(p.badge_ar)}</span>` : ""}
+              <h3 class="text-xl font-extrabold text-[#12161E]">${escapeHtml(p.name_ar)}</h3>
+              <div class="flex items-center gap-2">
+                <span class="text-xl font-extrabold gold-text">${formatIqd(price)}</span>
+                ${p.compare_at_price_iqd ? `<span class="text-xs text-stone-400 line-through">${formatIqd(p.compare_at_price_iqd)}</span>` : ""}
+              </div>
+              <p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(p.description_ar)}</p>
+              <div class="pt-2 space-y-2">
+                <div class="text-xs font-extrabold text-stone-800">اختر اللون والمقاس:</div>
+                <div class="flex flex-wrap gap-2">${variantsHtml}</div>
+                <div class="text-xs font-bold ${selected && selected.stock_qty > 0 ? "emerald-text" : "text-rose-600"}">
+                  ${selected && selected.stock_qty > 0 ? `الكمية المتاحة في فرع حي الوفاء: ${selected.stock_qty}` : "نفذت الكمية لهذا المقاس"}
+                </div>
+              </div>
+            </div>
+            <button id="modalAddToCartBtn" type="button" ${!selected || selected.stock_qty <= 0 ? "disabled" : ""}
+              class="w-full py-3 rounded-xl emerald-bg hover:opacity-95 disabled:opacity-40 text-white font-extrabold text-sm transition">
+              أضف إلى السلة
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("modalAddToCartBtn").addEventListener("click", () => {
+        if (!selected || selected.stock_qty <= 0) return;
+        addToCart(p, selected);
+        document.getElementById("productModal").classList.add("hidden");
+      });
+    }
+
+    function addToCart(product, variant) {
+      const maxAllowed = Math.min(variant.stock_qty, 20);
+      const existing = state.cart.find((i) => i.variantId === variant.id);
+      if (existing) {
+        if (existing.qty >= maxAllowed) {
+          showToast(`الحد الأقصى المتاح هو ${maxAllowed} قطعة`);
+          return;
+        }
+        existing.qty = Math.min(existing.qty + 1, maxAllowed);
+        existing.maxStock = variant.stock_qty;
+      } else {
+        state.cart.push({
+          productId: product.id,
+          variantId: variant.id,
+          productNameAr: product.name_ar,
+          colorNameAr: variant.color_name_ar,
+          sizeLabel: variant.size_label,
+          unitPriceIqd: variant.price_override_iqd || product.base_price_iqd,
+          maxStock: variant.stock_qty,
+          imageUrl: variant.image_url || product.main_image_url,
+          qty: 1
+        });
+      }
+      rotatePendingRequestId();
+      safeStore.set(storagePrefix() + "cart", state.cart);
+      renderBadges();
+      renderCartDrawer();
+      showToast("تمت الإضافة إلى السلة ✓");
+    }
+
+    function updateCartQty(variantId, delta) {
+      state.cart = state.cart
+        .map((item) => {
+          if (item.variantId !== variantId) return item;
+          const maxAllowed = Math.min(item.maxStock, 20);
+          const next = item.qty + delta;
+          if (next <= 0) return null;
+          return { ...item, qty: Math.min(next, maxAllowed) };
+        })
+        .filter(Boolean);
+      rotatePendingRequestId();
+      safeStore.set(storagePrefix() + "cart", state.cart);
+      renderBadges();
+      renderCartDrawer();
+    }
+
+    function renderCartDrawer() {
+      const listEl = document.getElementById("cartItemsList");
+      const footerEl = document.getElementById("cartFooter");
+
+      if (state.cart.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-500">السلة فارغة حالياً. أضف قطعك المفضلة من التشكيلة.</div>`;
+        footerEl.innerHTML = "";
+        return;
+      }
+
+      const subtotal = state.cart.reduce((sum, i) => sum + i.unitPriceIqd * i.qty, 0);
+      listEl.innerHTML = state.cart.map((item) => {
+        const atMax = item.qty >= Math.min(item.maxStock, 20);
+        return `
+          <div class="bg-white rounded-2xl p-3 border border-stone-200 flex items-center gap-3">
+            ${item.imageUrl ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.productNameAr)}" width="640" height="640" loading="lazy" decoding="async" class="w-16 h-16 rounded-xl object-cover shrink-0" />` : ""}
+            <div class="flex-1 min-w-0">
+              <div class="font-extrabold text-xs text-[#12161E] truncate">${escapeHtml(item.productNameAr)}</div>
+              <div class="text-[11px] text-stone-500">${escapeHtml(item.colorNameAr)} • مقاس ${escapeHtml(item.sizeLabel)}</div>
+              <div class="text-xs font-extrabold gold-text mt-0.5">${formatIqd(item.unitPriceIqd * item.qty)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 bg-stone-100 rounded-xl px-1.5 py-1">
+              <button type="button" data-cart-dec="${escapeHtml(item.variantId)}" aria-label="إنقاص الكمية" class="w-6 h-6 rounded-lg bg-white font-extrabold text-sm">−</button>
+              <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
+              <button type="button" data-cart-inc="${escapeHtml(item.variantId)}" aria-label="زيادة الكمية" ${atMax ? "disabled" : ""} class="w-6 h-6 rounded-lg bg-white font-extrabold text-sm disabled:opacity-40">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const blockedByOutage = isConfigLive() && state.connectionFailed;
+      footerEl.innerHTML = `
+        <div class="flex items-center justify-between text-sm font-extrabold">
+          <span>مجموع المنتجات</span>
+          <span class="gold-text text-base">${formatIqd(subtotal)}</span>
+        </div>
+        <button id="goToCheckoutBtn" type="button" ${blockedByOutage ? "disabled" : ""} class="w-full py-3 rounded-xl emerald-bg hover:opacity-95 disabled:opacity-45 text-white font-extrabold text-sm transition">
+          ${blockedByOutage ? "الاتصال بالمتجر منقطع حالياً" : "المتابعة لإتمام الطلب"}
+        </button>
+      `;
+
+      document.getElementById("goToCheckoutBtn").addEventListener("click", () => {
+        if (blockedByOutage) return;
+        document.getElementById("cartDrawer").classList.add("hidden");
+        openCheckoutModal();
+      });
+    }
+
+    function cleanupTurnstileWidget() {
+      state.turnstileToken = "";
+      if (window.turnstile && state.turnstileWidgetId !== null) {
+        try { window.turnstile.remove(state.turnstileWidgetId); } catch { /* ignore */ }
+      }
+      state.turnstileWidgetId = null;
+    }
+
+    function loadTurnstileScriptAndMount() {
+      const box = document.getElementById("turnstileBox");
+      const mount = document.getElementById("turnstileMount");
+      const statusEl = document.getElementById("turnstileStatus");
+      const retryBtn = document.getElementById("retryTurnstileBtn");
+
+      cleanupTurnstileWidget();
+      retryBtn.classList.add("hidden");
+
+      if (!state.isLive || !state.config.TURNSTILE_SITE_KEY) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      statusEl.textContent = "أكمل التحقق الأمني قبل تأكيد الطلب";
+
+      const renderWidget = () => {
+        if (!window.turnstile) return;
+        mount.innerHTML = "";
+        state.turnstileWidgetId = window.turnstile.render("#turnstileMount", {
+          sitekey: state.config.TURNSTILE_SITE_KEY,
+          language: "ar",
+          callback: (token) => {
+            state.turnstileToken = token;
+            statusEl.textContent = "تم التحقق الأمني بنجاح ✓";
+            retryBtn.classList.add("hidden");
+          },
+          "expired-callback": () => {
+            state.turnstileToken = "";
+            statusEl.textContent = "انتهت صلاحية التحقق، أعد المحاولة";
+          },
+          "error-callback": () => {
+            state.turnstileToken = "";
+            statusEl.textContent = "تعذّر تحميل التحقق الأمني، تأكد من النطاق";
+            retryBtn.classList.remove("hidden");
+          }
+        });
+      };
+
+      if (window.turnstile) {
+        renderWidget();
+      } else {
+        const existing = document.querySelector('script[data-turnstile="1"]');
+        if (existing) existing.remove();
+        const s = document.createElement("script");
+        s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        s.async = true;
+        s.defer = true;
+        s.dataset.turnstile = "1";
+        s.onload = renderWidget;
+        s.onerror = () => {
+          state.turnstileToken = "";
+          statusEl.textContent = "فشل تحميل خدمة التحقق الأمني، تحقق من الاتصال";
+          retryBtn.classList.remove("hidden");
+        };
+        document.head.appendChild(s);
+      }
+    }
+
+    function resetTurnstileIfActive() {
+      state.turnstileToken = "";
+      if (window.turnstile && state.turnstileWidgetId !== null) {
+        try { window.turnstile.reset(state.turnstileWidgetId); } catch { /* ignore */ }
+      }
+    }
+
+    function openCheckoutModal() {
+      if (state.cart.length === 0) {
+        showToast("السلة فارغة");
+        return;
+      }
+      if (isConfigLive() && (!state.isLive || state.connectionFailed)) {
+        showToast("تعذّر الاتصال بالمتجر حالياً، لا يمكن إرسال الطلب");
+        return;
+      }
+      const areaSelect = document.getElementById("areaSelect");
+      areaSelect.innerHTML = state.deliveryAreas.map((a) =>
+        `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name_ar)} (${formatIqd(a.fee_iqd)})</option>`
+      ).join("");
+      if (state.selectedAreaId) areaSelect.value = state.selectedAreaId;
+
+      const isPreviewOnly = !isConfigLive();
+      document.getElementById("previewNoticeBox").classList.toggle("hidden", !isPreviewOnly);
+      document.getElementById("submitOrderBtn").textContent = isPreviewOnly
+        ? "تجربة محاكاة المعاينة فقط (لن يُرسل طلب حقيقي)"
+        : "تأكيد الطلب الآن (نقداً عند الاستلام)";
+
+      updateCheckoutSummary();
+      loadTurnstileScriptAndMount();
+      document.getElementById("checkoutModal").classList.remove("hidden");
+    }
+
+    function updateCheckoutSummary() {
+      const isDelivery = state.fulfillment === "delivery";
+      document.getElementById("deliveryFieldsWrap").classList.toggle("hidden", !isDelivery);
+
+      const dBtn = document.getElementById("fulfillDeliveryBtn");
+      const pBtn = document.getElementById("fulfillPickupBtn");
+      dBtn.setAttribute("aria-pressed", String(isDelivery));
+      pBtn.setAttribute("aria-pressed", String(!isDelivery));
+      dBtn.className = `py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold transition ${
+        isDelivery ? "border-[#12161E] bg-[#12161E] text-amber-300" : "border-stone-200 bg-white text-stone-700"
+      }`;
+      pBtn.className = `py-2.5 px-3 rounded-xl border-2 text-xs font-extrabold transition ${
+        !isDelivery ? "border-[#12161E] bg-[#12161E] text-amber-300" : "border-stone-200 bg-white text-stone-700"
+      }`;
+
+      const subtotal = state.cart.reduce((s, i) => s + i.unitPriceIqd * i.qty, 0);
+      const area = state.deliveryAreas.find((a) => a.id === state.selectedAreaId);
+      const fee = isDelivery ? (area ? area.fee_iqd : 0) : 0;
+
+      document.getElementById("checkoutSubtotal").textContent = formatIqd(subtotal);
+      document.getElementById("checkoutDeliveryFee").textContent = fee === 0 ? "مجاني" : formatIqd(fee);
+      document.getElementById("checkoutTotal").textContent = formatIqd(subtotal + fee);
+    }
+
+    async function handleOrderSubmit(e) {
+      e.preventDefault();
+      if (state.isSubmitting) return;
+
+      // P0 FAIL-CLOSED GUARD: If live mode is configured, NEVER allow local fake checkout!
+      if (isConfigLive() && (!state.isLive || state.connectionFailed)) {
+        showToast("تعذّر الاتصال بخادم المتجر، لم يُرسل طلبك. أعد المحاولة لاحقاً.");
+        return;
+      }
+
+      const name = document.getElementById("custNameInput").value.trim();
+      const phone = document.getElementById("custPhoneInput").value.trim();
+      const address = document.getElementById("addressInput").value.trim();
+
+      if (name.length < 2) {
+        showToast("يرجى إدخال الاسم الكامل");
+        return;
+      }
+      if (!isValidIraqiPhone(phone)) {
+        showToast("أدخل رقم هاتف عراقي صحيح يبدأ بـ 07");
+        return;
+      }
+      if (state.fulfillment === "delivery" && (!state.selectedAreaId || address.length < 5)) {
+        showToast("يرجى اختيار المنطقة وكتابة أقرب نقطة دالة");
+        return;
+      }
+      if (isConfigLive() && state.config.TURNSTILE_SITE_KEY && !state.turnstileToken) {
+        showToast("يرجى إكمال التحقق الأمني أولاً");
+        return;
+      }
+
+      const btn = document.getElementById("submitOrderBtn");
+      state.isSubmitting = true;
+      btn.disabled = true;
+      btn.textContent = isConfigLive() ? "جاري تأكيد الطلب..." : "جاري تشغيل المعاينة...";
+
+      try {
+        if (isConfigLive()) {
+          const payload = {
+            request_id: state.pendingRequestId,
+            turnstile_token: state.turnstileToken,
+            branch_slug: state.config.BRANCH_SLUG,
+            customer_name: name,
+            customer_phone: normalizeIraqiPhone(phone),
+            fulfillment: state.fulfillment,
+            delivery_area_id: state.fulfillment === "delivery" ? state.selectedAreaId : null,
+            address_note: state.fulfillment === "delivery" ? address : "",
+            items: state.cart.map((i) => ({ variant_id: i.variantId, qty: i.qty })),
+        // الإجمالي الذي رآه الزبون؛ يرفض الخادم الطلب إن اختلف
+        expected_total_iqd: state.cart.reduce((s, i) => s + i.unitPriceIqd * i.qty, 0) +
+          (state.fulfillment === "delivery" ? (state.deliveryAreas.find((a) => a.id === state.selectedAreaId)?.fee_iqd || 0) : 0)
+          };
+          const res = await supaFetch("/functions/v1/place-order", {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          if (!res || !res.order_code || !res.tracking_token) {
+            throw new Error("ORDER_REJECTED");
+          }
+          // Store minimal non-PII tracking record only (no customer name/phone persisted in localStorage)
+          const savedOrder = {
+            orderCode: res.order_code,
+            trackingToken: res.tracking_token,
+            totalIqd: res.total_iqd,
+            status: res.status || "pending",
+            branchWhatsapp: res.branch_whatsapp || state.branch.whatsapp_phone,
+            savedAt: Date.now()
+          };
+          state.orders.unshift(savedOrder);
+          state.cart = [];
+          rotatePendingRequestId();
+          safeStore.set(storagePrefix() + "orders", state.orders);
+          safeStore.set(storagePrefix() + "cart", []);
+          cleanupTurnstileWidget();
+          renderBadges();
+          renderCartDrawer();
+          document.getElementById("checkoutModal").classList.add("hidden");
+          document.getElementById("checkoutForm").reset();
+          showToast(`تم تأكيد الطلب #${savedOrder.orderCode} بنجاح ✓`);
+          openOrdersModal();
+        } else {
+          // Explicit Preview-Only Simulation (never claims real confirmation)
+          const subtotal = state.cart.reduce((s, i) => s + i.unitPriceIqd * i.qty, 0);
+          const area = state.deliveryAreas.find((a) => a.id === state.selectedAreaId);
+          const fee = state.fulfillment === "delivery" ? (area ? area.fee_iqd : 0) : 0;
+          const previewCode = "DEMO-" + (101 + state.orders.length);
+          state.orders.unshift({
+            orderCode: previewCode,
+            trackingToken: "preview-only",
+            totalIqd: subtotal + fee,
+            status: "pending",
+            branchWhatsapp: state.branch.whatsapp_phone,
+            savedAt: Date.now(),
+            isPreview: true
+          });
+          state.cart = [];
+          rotatePendingRequestId();
+          safeStore.set(storagePrefix() + "orders", state.orders);
+          safeStore.set(storagePrefix() + "cart", []);
+          renderBadges();
+          renderCartDrawer();
+          document.getElementById("checkoutModal").classList.add("hidden");
+          document.getElementById("checkoutForm").reset();
+          showToast(`معاينة محلية فقط (#${previewCode}) — لم يُرسل أي طلب للمتجر`);
+          openOrdersModal();
+        }
+      } catch (err) {
+        // Keep pendingRequestId intact across network retries, reset single-use Turnstile token
+        resetTurnstileIfActive();
+        if (/PRICE_CHANGED/.test(err.message)) {
+        const areaId = state.selectedAreaId;
+        await loadCatalog();
+        cleanupTurnstileWidget();
+        document.getElementById("checkoutModal").classList.add("hidden");
+        if (state.isLive) {
+          if (state.deliveryAreas.some((a) => a.id === areaId)) state.selectedAreaId = areaId;
+          openCheckoutModal();
+        }
+      } else if (/OUT_OF_STOCK|INSUFFICIENT_STOCK|VARIANT_NOT_FOUND/.test(err.message)) {
+        await loadCatalog();
+        cleanupTurnstileWidget();
+        document.getElementById("checkoutModal").classList.add("hidden");
+        document.getElementById("cartDrawer").classList.remove("hidden");
+      }
+      showToast(errorMessageAr(err.message));
+      } finally {
+        state.isSubmitting = false;
+        btn.disabled = false;
+        btn.textContent = isConfigLive()
+          ? "تأكيد الطلب الآن (نقداً عند الاستلام)"
+          : "تجربة محاكاة المعاينة فقط (لن يُرسل طلب حقيقي)";
+      }
+    }
+
+    function openFavoritesModal() {
+      document.getElementById("listModalTitle").textContent = `المفضلة (${state.favorites.size})`;
+      document.getElementById("refreshOrdersBtn").classList.add("hidden");
+      document.getElementById("clearOrdersHistoryBtn").classList.add("hidden");
+      const favProducts = state.products.filter((p) => state.favorites.has(p.id));
+      const body = document.getElementById("listModalBody");
+
+      if (favProducts.length === 0) {
+        body.innerHTML = `<div class="text-center text-sm text-stone-500 py-8">لم تضف أي قطعة إلى المفضلة بعد.</div>`;
+      } else {
+        body.innerHTML = favProducts.map((p) => `
+          <div class="p-3 rounded-2xl border border-stone-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${p.main_image_url ? `<img src="${escapeHtml(p.main_image_url)}" alt="${escapeHtml(p.name_ar)}" loading="lazy" decoding="async" class="w-14 h-14 rounded-xl object-cover shrink-0" />` : ""}
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm truncate">${escapeHtml(p.name_ar)}</div>
+                <div class="text-xs font-extrabold gold-text">${formatIqd(p.base_price_iqd)}</div>
+              </div>
+            </div>
+            <button type="button" data-open-from-fav="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-xl bg-[#12161E] text-white text-xs font-bold shrink-0">عرض</button>
+          </div>
+        `).join("");
+      }
+      document.getElementById("listModal").classList.remove("hidden");
+    }
+
+    function openOrdersModal() {
+      document.getElementById("listModalTitle").textContent = `طلباتي (${state.orders.length})`;
+      document.getElementById("refreshOrdersBtn").classList.toggle("hidden", !state.isLive || state.orders.length === 0);
+      document.getElementById("clearOrdersHistoryBtn").classList.toggle("hidden", state.orders.length === 0);
+      const body = document.getElementById("listModalBody");
+
+      if (state.orders.length === 0) {
+        body.innerHTML = `<div class="text-center text-sm text-stone-500 py-8">لا توجد طلبات مسجلة على هذا المتصفح بعد.</div>`;
+      } else {
+        body.innerHTML = state.orders.map((o) => {
+          const waText = `مرحباً فرع حي الوفاء — أستفسر عن الطلب #${o.orderCode} (الإجمالي: ${formatIqd(o.totalIqd)})`;
+          const waUrl = `https://wa.me/${encodeURIComponent(o.branchWhatsapp)}?text=${encodeURIComponent(waText)}`;
+          return `
+            <div class="p-4 rounded-2xl border border-stone-200 bg-[#FAF7F2] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm text-[#12161E]">${o.isPreview ? "معاينة" : "طلب"} #${escapeHtml(o.orderCode)}</span>
+                <span class="px-2.5 py-1 rounded-full ${o.isPreview ? "bg-amber-100 text-amber-900" : "bg-emerald-50 emerald-text"} text-xs font-extrabold">
+                  ${o.isPreview ? "تجريبي غير مرسل" : escapeHtml(statusLabelAr(o.status))}
+                </span>
+              </div>
+              <div class="text-xs font-bold text-stone-600">الإجمالي: <span class="gold-text font-extrabold">${formatIqd(o.totalIqd)}</span></div>
+              ${o.isPreview ? "" : `
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:border-emerald-600 text-xs font-extrabold text-stone-800 transition">
+                  تواصل مع فرع حي الوفاء عبر واتساب ↗
+                </a>
+              `}
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("listModal").classList.remove("hidden");
+    }
+
+    async function refreshLiveOrderStatuses() {
+      if (!state.isLive || state.orders.length === 0) return;
+      const btn = document.getElementById("refreshOrdersBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري التحديث...";
+      try {
+        const targets = state.orders.filter((o) => !o.isPreview).slice(0, 10);
+        const results = await Promise.allSettled(
+          targets.map((o) =>
+            supaFetch("/rest/v1/rpc/get_order_by_token", {
+              method: "POST",
+              body: JSON.stringify({ p_order_code: o.orderCode, p_tracking_token: o.trackingToken })
+            }).then((res) => ({ order: o, res }))
+          )
+        );
+        let failedCount = 0;
+        for (const r of results) {
+          if (r.status === "fulfilled" && r.value.res && r.value.res.status) {
+            r.value.order.status = r.value.res.status;
+          } else if (r.status === "rejected") {
+            failedCount++;
+          }
+        }
+        safeStore.set(storagePrefix() + "orders", state.orders);
+        // لا تُعِد فتح النافذة إذا أغلقها الزبون أو انتقل إلى المفضلة
+      const ordersOpen = !document.getElementById("listModal").classList.contains("hidden") &&
+        document.getElementById("listModalTitle").textContent.startsWith("طلباتي");
+      if (ordersOpen) openOrdersModal();
+      showToast(failedCount === 0 ? "تم تحديث حالات الطلبات ✓"
+        : failedCount === targets.length ? "تعذّر تحديث الحالات، حاول مجدداً"
+        : "تم تحديث بعض الحالات وتعذّر تحديث البقية");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "تحديث الحالات";
+      }
+    }
+
+    function openConfigModal() {
+      document.getElementById("cfgUrl").value = state.config.SUPABASE_URL;
+      document.getElementById("cfgAnon").value = state.config.SUPABASE_ANON_KEY;
+      document.getElementById("cfgTurnstile").value = state.config.TURNSTILE_SITE_KEY;
+      document.getElementById("configModal").classList.remove("hidden");
+    }
+
+    function closeTopmostModal() {
+      const ids = ["configModal", "checkoutModal", "productModal", "listModal", "cartDrawer"];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el.classList.contains("hidden")) {
+          if (id === "checkoutModal") cleanupTurnstileWidget();
+          el.classList.add("hidden");
+          return;
+        }
+      }
+    }
+
+    function renderAll() {
+      renderBadges();
+      renderCategories();
+      renderProducts();
+      renderCartDrawer();
+    }
+
+    // Event Wiring
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeTopmostModal();
+    });
+
+    document.getElementById("retryLiveBtn").addEventListener("click", loadCatalog);
+    document.getElementById("retryTurnstileBtn").addEventListener("click", loadTurnstileScriptAndMount);
+
+    document.getElementById("brandHomeBtn").addEventListener("click", () => {
+      state.selectedCategoryId = null;
+      state.searchQuery = "";
+      document.getElementById("searchInputDesktop").value = "";
+      document.getElementById("searchInputMobile").value = "";
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("heroShopBtn").addEventListener("click", () => {
+      document.getElementById("catalogSection").scrollIntoView({ behavior: "smooth" });
+    });
+    document.getElementById("heroTrackBtn").addEventListener("click", openOrdersModal);
+
+    ["searchInputDesktop", "searchInputMobile"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        document.getElementById(id === "searchInputDesktop" ? "searchInputMobile" : "searchInputDesktop").value = state.searchQuery;
+        renderProducts();
+      });
+    });
+
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      state.sortBy = e.target.value;
+      renderProducts();
+    });
+
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      if (state.connectionFailed) {
+        loadCatalog();
+        return;
+      }
+      state.selectedCategoryId = null;
+      state.searchQuery = "";
+      document.getElementById("searchInputDesktop").value = "";
+      document.getElementById("searchInputMobile").value = "";
+      renderAll();
+    });
+
+    document.getElementById("categoryChips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      state.selectedCategoryId = btn.dataset.cat || null;
+      renderCategories();
+      renderProducts();
+    });
+
+    document.getElementById("productGrid").addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-toggle-fav]");
+      if (favBtn) {
+        const pid = favBtn.dataset.toggleFav;
+        if (state.favorites.has(pid)) state.favorites.delete(pid);
+        else state.favorites.add(pid);
+        safeStore.set(storagePrefix() + "favs", Array.from(state.favorites));
+        renderBadges();
+        renderProducts();
+        return;
+      }
+      const openBtn = e.target.closest("[data-open-product]");
+      if (openBtn) openProductModal(openBtn.dataset.openProduct);
+    });
+
+    document.getElementById("productModalBody").addEventListener("click", (e) => {
+      const vBtn = e.target.closest("[data-select-variant]");
+      if (vBtn && !vBtn.disabled) {
+        state.activeVariantId = vBtn.dataset.selectVariant;
+        renderProductModal();
+      }
+    });
+
+    document.getElementById("cartItemsList").addEventListener("click", (e) => {
+      const inc = e.target.closest("[data-cart-inc]");
+      if (inc) { updateCartQty(inc.dataset.cartInc, 1); return; }
+      const dec = e.target.closest("[data-cart-dec]");
+      if (dec) { updateCartQty(dec.dataset.cartDec, -1); }
+    });
+
+    document.getElementById("listModalBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-open-from-fav]");
+      if (btn) {
+        document.getElementById("listModal").classList.add("hidden");
+        openProductModal(btn.dataset.openFromFav);
+      }
+    });
+
+    document.getElementById("openCartBtn").addEventListener("click", () => {
+      renderCartDrawer();
+      document.getElementById("cartDrawer").classList.remove("hidden");
+    });
+    document.getElementById("closeCartBtn").addEventListener("click", () => document.getElementById("cartDrawer").classList.add("hidden"));
+    document.getElementById("closeProductModalBtn").addEventListener("click", () => document.getElementById("productModal").classList.add("hidden"));
+    document.getElementById("closeCheckoutBtn").addEventListener("click", () => {
+      cleanupTurnstileWidget();
+      document.getElementById("checkoutModal").classList.add("hidden");
+    });
+    document.getElementById("openFavoritesBtn").addEventListener("click", openFavoritesModal);
+    document.getElementById("openOrdersBtn").addEventListener("click", openOrdersModal);
+    document.getElementById("closeListModalBtn").addEventListener("click", () => document.getElementById("listModal").classList.add("hidden"));
+    document.getElementById("refreshOrdersBtn").addEventListener("click", refreshLiveOrderStatuses);
+    document.getElementById("clearOrdersHistoryBtn").addEventListener("click", () => {
+      state.orders = [];
+      safeStore.set(storagePrefix() + "orders", []);
+      renderBadges();
+      openOrdersModal();
+      showToast("تم مسح سجل الطلبات من هذا الجهاز");
+    });
+
+    document.getElementById("fulfillDeliveryBtn").addEventListener("click", () => { state.fulfillment = "delivery"; updateCheckoutSummary(); });
+    document.getElementById("fulfillPickupBtn").addEventListener("click", () => { state.fulfillment = "pickup"; updateCheckoutSummary(); });
+    document.getElementById("areaSelect").addEventListener("change", (e) => { state.selectedAreaId = e.target.value; updateCheckoutSummary(); });
+    document.getElementById("checkoutForm").addEventListener("submit", handleOrderSubmit);
+
+    document.getElementById("openConfigBtn").addEventListener("click", openConfigModal);
+    document.getElementById("footerConfigBtn").addEventListener("click", openConfigModal);
+    document.getElementById("closeConfigBtn").addEventListener("click", () => document.getElementById("configModal").classList.add("hidden"));
+    document.getElementById("footerReloadBtn").addEventListener("click", loadCatalog);
+
+    document.getElementById("configForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.config.SUPABASE_URL = document.getElementById("cfgUrl").value.trim();
+      state.config.SUPABASE_ANON_KEY = document.getElementById("cfgAnon").value.trim();
+      state.config.TURNSTILE_SITE_KEY = document.getElementById("cfgTurnstile").value.trim();
+      safeStore.set("ja_web_config", state.config);
+      document.getElementById("configModal").classList.add("hidden");
+      loadCatalog();
+    });
+
+    document.getElementById("clearConfigBtn").addEventListener("click", () => {
+      state.config.SUPABASE_ANON_KEY = "";
+      state.config.TURNSTILE_SITE_KEY = "";
+      safeStore.set("ja_web_config", state.config);
+      document.getElementById("configModal").classList.add("hidden");
+      loadCatalog();
+    });
+
+    loadCatalog();
+  </script>
+</body>
+</html>
