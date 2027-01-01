@@ -1,4 +1,4 @@
-// Supabase Edge Function: place-order (v2.1 — Fail-Closed, CORS-enabled for Web + Mobile)
+// Supabase Edge Function: place-order (v2.3 — Fail-Closed, Strict CORS, Server Price Guard)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const ALLOWED_ORIGIN = Deno.env.get("CORS_ALLOWED_ORIGIN") ?? "https://jawharat-alarab.amnabd.com";
@@ -87,7 +87,16 @@ async function verifyCaptcha(
   }
 }
 
-function mapSqlError(raw: string): { code: string; status: number } {
+function mapSqlError(raw: string): { code: string; status: number; actual_total_iqd?: number } {
+  if (raw.startsWith("PRICE_CHANGED")) {
+    const parsed = Number(raw.split(":")[1]);
+    return {
+      code: "PRICE_CHANGED",
+      status: 409,
+      ...(Number.isInteger(parsed) && parsed >= 0 ? { actual_total_iqd: parsed } : {}),
+    };
+  }
+  if (raw.includes("INVALID_EXPECTED_TOTAL")) return { code: "INVALID_EXPECTED_TOTAL", status: 400 };
   if (raw.startsWith("INSUFFICIENT_STOCK")) return { code: "OUT_OF_STOCK", status: 400 };
   if (raw.includes("INVALID_IRAQI_PHONE")) return { code: "INVALID_PHONE", status: 400 };
   if (raw.includes("INVALID_CUSTOMER_NAME")) return { code: "INVALID_CUSTOMER_NAME", status: 400 };
@@ -127,6 +136,14 @@ async function sendTelegramAlert(text: string): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== ALLOWED_ORIGIN) {
+    return new Response(JSON.stringify({ error: "FORBIDDEN_ORIGIN" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Vary": "Origin" },
+    });
+  }
+
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
@@ -155,6 +172,18 @@ Deno.serve(async (req) => {
   const fulfillment = body.fulfillment ?? "delivery";
   if (fulfillment !== "delivery" && fulfillment !== "pickup") {
     return jsonResponse({ error: "INVALID_FULFILLMENT" }, 400);
+  }
+
+  let expectedTotalIqd: number | null = null;
+  if (body.expected_total_iqd !== undefined && body.expected_total_iqd !== null) {
+    if (
+      typeof body.expected_total_iqd !== "number" ||
+      !Number.isInteger(body.expected_total_iqd) ||
+      body.expected_total_iqd < 0
+    ) {
+      return jsonResponse({ error: "INVALID_EXPECTED_TOTAL" }, 400);
+    }
+    expectedTotalIqd = body.expected_total_iqd;
   }
 
   const items = body.items;
@@ -188,12 +217,18 @@ Deno.serve(async (req) => {
       p_delivery_area_id: typeof body.delivery_area_id === "string" ? body.delivery_area_id : null,
       p_address_note: typeof body.address_note === "string" ? body.address_note : "",
       p_items: items,
+      p_expected_total_iqd: expectedTotalIqd,
     });
 
     if (error) {
       console.error("place_order RPC failed:", error.message);
       const mapped = mapSqlError(error.message ?? "");
-      return jsonResponse({ error: mapped.code }, mapped.status);
+      return jsonResponse(
+        mapped.actual_total_iqd !== undefined
+          ? { error: mapped.code, actual_total_iqd: mapped.actual_total_iqd }
+          : { error: mapped.code },
+        mapped.status,
+      );
     }
 
     if (data?.notification_text) {
