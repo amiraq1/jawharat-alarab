@@ -144,10 +144,19 @@ try {
 
       await page.addInitScript(() => {
         window.__cls = 0;
+        window.__clsSources = [];
         window.__lcp = 0;
         try {
           new PerformanceObserver((list) => {
-            for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
+            for (const e of list.getEntries()) {
+              if (!e.hadRecentInput) {
+                window.__cls += e.value;
+                window.__clsSources.push({
+                  value: +e.value.toFixed(4),
+                  nodes: (e.sources || []).map((s) => s.node ? (s.node.id || s.node.tagName) : "unknown")
+                });
+              }
+            }
           }).observe({ type: "layout-shift", buffered: true });
           new PerformanceObserver((list) => {
             const entries = list.getEntries();
@@ -171,16 +180,19 @@ try {
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,
           cls: window.__cls,
+          clsSources: window.__clsSources,
           lcp: Math.round(window.__lcp)
         };
       });
 
-      assert.equal(failedLocalRequests.length, 0, `Failed local requests on ${vp.name}: ${failedLocalRequests.join(", ")}`);
-      assert.ok(perf.cairoLoaded, `Cairo font did not load on ${vp.name}`);
-      assert.ok(perf.heroLoaded, `Hero image failed to load on ${vp.name}`);
-      assert.ok(perf.cssCount >= 2, `Expected at least 2 CSS stylesheets (mobile.css + tailwind), got ${perf.cssCount}`);
-      assert.ok(perf.scrollWidth <= perf.innerWidth + 1, `Horizontal overflow on ${vp.name}: ${perf.scrollWidth} > ${perf.innerWidth}`);
-      assert.ok(perf.cls <= 0.1, `CLS budget exceeded on ${vp.name}: ${perf.cls}`);
+      await assert.doesNotReject(async () => {
+        assert.equal(failedLocalRequests.length, 0, `Failed local requests on ${vp.name}: ${failedLocalRequests.join(", ")}`);
+        assert.ok(perf.cairoLoaded, `Cairo font did not load on ${vp.name}`);
+        assert.ok(perf.heroLoaded, `Hero image failed to load on ${vp.name}`);
+        assert.ok(perf.cssCount >= 2, `Expected at least 2 CSS stylesheets (mobile.css + tailwind), got ${perf.cssCount}`);
+        assert.ok(perf.scrollWidth <= perf.innerWidth + 1, `Horizontal overflow on ${vp.name}: ${perf.scrollWidth} > ${perf.innerWidth}`);
+        assert.ok(perf.cls <= 0.1, `CLS budget exceeded on ${vp.name}: ${perf.cls} sources=${JSON.stringify(perf.clsSources)}`);
+      });
 
       if (vp.width <= 390) {
         assert.ok(perf.heroCurrentSrc.includes("hero-640.webp"), `Expected hero-640.webp on ${vp.name}, got ${perf.heroCurrentSrc}`);
