@@ -3,6 +3,9 @@ name: iOS Framework CI (Future Expansion)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-ios-framework:
     runs-on: macos-15
@@ -22,11 +25,11 @@ jobs:
         with:
           gradle-version: 8.10.2
 
-      - name: Compile iOS Simulator Framework
+      - name: Compile iOS Simulator Framework (Dummy Config)
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
-          TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
+          SUPABASE_URL: https://example.invalid
+          SUPABASE_ANON_KEY: dummy-anon-key
+          TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+          TURNSTILE_BASE_URL: https://jawharatalarab.app
           BRANCH_SLUG: hay-al-wafaa
         run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64 --stacktrace

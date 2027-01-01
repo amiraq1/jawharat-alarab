@@ -4,11 +4,17 @@ on:
   pull_request:
     paths:
       - 'supabase/**'
+
+permissions:
+  contents: read
       - '.github/workflows/supabase-ci.yml'
   push:
     branches: [main, web-v2.2, feat/server-price-guard]
     paths:
       - 'supabase/**'
+
+permissions:
+  contents: read
 
 jobs:
   sql-and-edge-verify:
@@ -72,6 +78,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_price_guard.sql
           psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_order_integrity.sql
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_security_rls.sql
 
       - name: Verify place_order locks the product price until commit
         env:

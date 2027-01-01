@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -26,30 +29,30 @@ jobs:
         with:
           gradle-version: 8.10.2
 
-      - name: Run Unit Tests
+      - name: Run Unit Tests (Isolated Dummy Config)
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
-          TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
+          SUPABASE_URL: https://example.invalid
+          SUPABASE_ANON_KEY: dummy-anon-key
+          TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+          TURNSTILE_BASE_URL: https://jawharatalarab.app
           BRANCH_SLUG: hay-al-wafaa
         run: ./gradlew :composeApp:testDebugUnitTest --stacktrace
 
       - name: Assemble Debug APK
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
-          TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
+          SUPABASE_URL: ${{ github.event_name != 'pull_request' && secrets.SUPABASE_URL || 'https://example.invalid' }}
+          SUPABASE_ANON_KEY: ${{ github.event_name != 'pull_request' && secrets.SUPABASE_ANON_KEY || 'dummy-anon-key' }}
+          TURNSTILE_SITE_KEY: ${{ github.event_name != 'pull_request' && secrets.TURNSTILE_SITE_KEY || '1x00000000000000000000AA' }}
+          TURNSTILE_BASE_URL: ${{ github.event_name != 'pull_request' && vars.TURNSTILE_BASE_URL || 'https://jawharatalarab.app' }}
           BRANCH_SLUG: hay-al-wafaa
         run: ./gradlew :composeApp:assembleDebug --stacktrace
 
       - name: Verify Release R8 Build (Unsigned)
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
-          TURNSTILE_BASE_URL: ${{ vars.TURNSTILE_BASE_URL }}
+          SUPABASE_URL: ${{ github.event_name != 'pull_request' && secrets.SUPABASE_URL || 'https://example.invalid' }}
+          SUPABASE_ANON_KEY: ${{ github.event_name != 'pull_request' && secrets.SUPABASE_ANON_KEY || 'dummy-anon-key' }}
+          TURNSTILE_SITE_KEY: ${{ github.event_name != 'pull_request' && secrets.TURNSTILE_SITE_KEY || '1x00000000000000000000AA' }}
+          TURNSTILE_BASE_URL: ${{ github.event_name != 'pull_request' && vars.TURNSTILE_BASE_URL || 'https://jawharatalarab.app' }}
           BRANCH_SLUG: hay-al-wafaa
         run: ./gradlew :composeApp:assembleRelease --stacktrace
 
