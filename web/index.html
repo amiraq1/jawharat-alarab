@@ -317,6 +317,13 @@
           </div>
         </div>
 
+        <div id="requestConflictBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900 space-y-2">
+          <div id="requestConflictMsg" class="font-bold"></div>
+          <button id="confirmNewOrderAfterConflictBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white font-extrabold text-xs hover:opacity-95">
+            متابعة وإنشاء طلب جديد بالتعديلات
+          </button>
+        </div>
+
         <button id="submitOrderBtn" type="submit" class="w-full py-3.5 rounded-xl emerald-bg hover:opacity-95 disabled:opacity-45 text-white font-extrabold text-sm transition shadow-sm">
           تأكيد الطلب الآن (نقداً عند الاستلام)
         </button>
@@ -569,6 +576,7 @@
       if (c.includes("CAPTCHA_MISCONFIGURED")) return "خدمة التحقق الأمني غير مهيأة حالياً، يرجى التواصل مع الفرع";
       if (c.includes("RATE_LIMITED")) return "أرسلت طلبات كثيرة خلال دقيقة، انتظر قليلاً ثم حاول مجدداً";
       if (c.includes("PRICE_CHANGED")) return "تغيّر السعر أو أجرة التوصيل — راجع الإجمالي الجديد ثم أكّد مرة أخرى";
+      if (c.includes("REQUEST_ID_CONFLICT")) return "تم تسجيل طلبك السابق قبل التعديل — اختر متابعة لإنشاء طلب جديد بالتعديلات";
   if (c.includes("MAX_ORDER_ITEMS_EXCEEDED")) return "الحد الأقصى للطلب الواحد 50 قطعة";
   if (c.includes("INVALID_CUSTOMER_NAME")) return "يرجى إدخال الاسم الكامل بشكل صحيح";
       if (c.includes("TIMEOUT") || c.includes("AbortError")) return "انتهت مهلة الاتصال بالخادم، لم يتأكد الطلب بعد — أعد المحاولة";
@@ -605,6 +613,7 @@
       favorites: new Set(),
       orders: [],
       pendingRequestId: genUuid(),
+      hasAttemptedSubmit: false,
       fulfillment: "delivery",
       selectedAreaId: "",
       turnstileToken: "",
@@ -636,9 +645,22 @@
       const savedReqId = safeStore.get(p + "req_id", null);
       state.pendingRequestId = typeof savedReqId === "string" && savedReqId.length >= 32 ? savedReqId : genUuid();
       safeStore.set(p + "req_id", state.pendingRequestId);
+      state.hasAttemptedSubmit = safeStore.get(p + "attempted_submit", false) === true;
     }
 
-    function rotatePendingRequestId() {
+    function setAttemptedSubmit(val) {
+      state.hasAttemptedSubmit = Boolean(val);
+      safeStore.set(storagePrefix() + "attempted_submit", state.hasAttemptedSubmit);
+    }
+
+    function rotatePendingRequestIdIfSafe() {
+      if (state.hasAttemptedSubmit) return;
+      state.pendingRequestId = genUuid();
+      safeStore.set(storagePrefix() + "req_id", state.pendingRequestId);
+    }
+
+    function rotatePendingRequestIdAfterResolution() {
+      setAttemptedSubmit(false);
       state.pendingRequestId = genUuid();
       safeStore.set(storagePrefix() + "req_id", state.pendingRequestId);
     }
@@ -669,7 +691,11 @@
         try { data = text ? JSON.parse(text) : null; } catch { data = text; }
         if (!res.ok) {
           const errCode = (data && (data.error || data.message)) || `HTTP_${res.status}`;
-          throw new Error(errCode);
+          const err = new Error(errCode);
+          err.code = errCode;
+          if (data && data.existing_order_code) err.existingOrderCode = data.existing_order_code;
+          if (data && data.actual_total_iqd !== undefined) err.actualTotalIqd = data.actual_total_iqd;
+          throw err;
         }
         return data;
       } catch (err) {
@@ -768,7 +794,7 @@ function syncCartWithCatalog() {
       maxStock: v.stock_qty, qty: Math.min(item.qty, v.stock_qty, 20) };
   }).filter(Boolean);
   if (JSON.stringify(state.cart) === before) return;
-  rotatePendingRequestId();
+  rotatePendingRequestIdIfSafe();
   safeStore.set(storagePrefix() + "cart", state.cart);
   showToast("تم تحديث سلتك حسب الأسعار والكميات المتوفرة حالياً");
 }
@@ -971,7 +997,7 @@ function renderBadges() {
           qty: 1
         });
       }
-      rotatePendingRequestId();
+      rotatePendingRequestIdIfSafe();
       safeStore.set(storagePrefix() + "cart", state.cart);
       renderBadges();
       renderCartDrawer();
@@ -988,7 +1014,7 @@ function renderBadges() {
           return { ...item, qty: Math.min(next, maxAllowed) };
         })
         .filter(Boolean);
-      rotatePendingRequestId();
+      rotatePendingRequestIdIfSafe();
       safeStore.set(storagePrefix() + "cart", state.cart);
       renderBadges();
       renderCartDrawer();
@@ -1139,6 +1165,7 @@ function renderBadges() {
         : "تأكيد الطلب الآن (نقداً عند الاستلام)";
 
       updateCheckoutSummary();
+      document.getElementById("requestConflictBox").classList.add("hidden");
       loadTurnstileScriptAndMount();
       document.getElementById("checkoutModal").classList.remove("hidden");
     }
@@ -1219,6 +1246,7 @@ function renderBadges() {
         expected_total_iqd: state.cart.reduce((s, i) => s + i.unitPriceIqd * i.qty, 0) +
           (state.fulfillment === "delivery" ? (state.deliveryAreas.find((a) => a.id === state.selectedAreaId)?.fee_iqd || 0) : 0)
           };
+          setAttemptedSubmit(true);
           const res = await supaFetch("/functions/v1/place-order", {
             method: "POST",
             body: JSON.stringify(payload)
@@ -1237,7 +1265,7 @@ function renderBadges() {
           };
           state.orders.unshift(savedOrder);
           state.cart = [];
-          rotatePendingRequestId();
+          rotatePendingRequestIdAfterResolution();
           safeStore.set(storagePrefix() + "orders", state.orders);
           safeStore.set(storagePrefix() + "cart", []);
           cleanupTurnstileWidget();
@@ -1263,7 +1291,7 @@ function renderBadges() {
             isPreview: true
           });
           state.cart = [];
-          rotatePendingRequestId();
+          rotatePendingRequestIdAfterResolution();
           safeStore.set(storagePrefix() + "orders", state.orders);
           safeStore.set(storagePrefix() + "cart", []);
           renderBadges();
@@ -1276,22 +1304,34 @@ function renderBadges() {
       } catch (err) {
         // Keep pendingRequestId intact across network retries, reset single-use Turnstile token
         resetTurnstileIfActive();
-        if (/PRICE_CHANGED/.test(err.message)) {
-        const areaId = state.selectedAreaId;
-        await loadCatalog();
-        cleanupTurnstileWidget();
-        document.getElementById("checkoutModal").classList.add("hidden");
-        if (state.isLive) {
-          if (state.deliveryAreas.some((a) => a.id === areaId)) state.selectedAreaId = areaId;
-          openCheckoutModal();
+        if (/REQUEST_ID_CONFLICT/.test(err.message)) {
+          const code = err.existingOrderCode ? `#${err.existingOrderCode}` : "السابق";
+          document.getElementById("requestConflictMsg").textContent =
+            `تم تسجيل طلبك ${code} قبل التعديل. إذا كنت متأكداً من رغبتك بإنشاء طلب جديد بالتعديلات الحالية، اضغط الزر أدناه:`;
+          document.getElementById("requestConflictBox").classList.remove("hidden");
+          showToast(errorMessageAr(err.message));
+          return;
         }
-      } else if (/OUT_OF_STOCK|INSUFFICIENT_STOCK|VARIANT_NOT_FOUND/.test(err.message)) {
-        await loadCatalog();
-        cleanupTurnstileWidget();
-        document.getElementById("checkoutModal").classList.add("hidden");
-        document.getElementById("cartDrawer").classList.remove("hidden");
-      }
-      showToast(errorMessageAr(err.message));
+        if (/PRICE_CHANGED/.test(err.message)) {
+          setAttemptedSubmit(false);
+          const areaId = state.selectedAreaId;
+          await loadCatalog();
+          cleanupTurnstileWidget();
+          document.getElementById("checkoutModal").classList.add("hidden");
+          if (state.isLive) {
+            if (state.deliveryAreas.some((a) => a.id === areaId)) state.selectedAreaId = areaId;
+            openCheckoutModal();
+          }
+        } else if (/OUT_OF_STOCK|INSUFFICIENT_STOCK|VARIANT_NOT_FOUND/.test(err.message)) {
+          setAttemptedSubmit(false);
+          await loadCatalog();
+          cleanupTurnstileWidget();
+          document.getElementById("checkoutModal").classList.add("hidden");
+          document.getElementById("cartDrawer").classList.remove("hidden");
+        } else if (/INVALID_|ADDRESS_REQUIRED|CAPTCHA_|RATE_LIMITED|BRANCH_NOT_FOUND|CART_EMPTY/.test(err.message)) {
+          setAttemptedSubmit(false);
+        }
+        showToast(errorMessageAr(err.message));
       } finally {
         state.isSubmitting = false;
         btn.disabled = false;
@@ -1523,6 +1563,11 @@ function renderBadges() {
     });
     document.getElementById("closeCartBtn").addEventListener("click", () => document.getElementById("cartDrawer").classList.add("hidden"));
     document.getElementById("closeProductModalBtn").addEventListener("click", () => document.getElementById("productModal").classList.add("hidden"));
+    document.getElementById("confirmNewOrderAfterConflictBtn").addEventListener("click", () => {
+      rotatePendingRequestIdAfterResolution();
+      document.getElementById("requestConflictBox").classList.add("hidden");
+      showToast("يمكنك الآن تأكيد الطلب الجديد بالتعديلات الحالية");
+    });
     document.getElementById("closeCheckoutBtn").addEventListener("click", () => {
       cleanupTurnstileWidget();
       document.getElementById("checkoutModal").classList.add("hidden");
