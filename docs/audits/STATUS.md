@@ -5,29 +5,39 @@ Last updated: 2027-01-01
 ## Branch & Commit Baseline
 - `main`: `a16cbc8`
 - `fix/ci-turnstile-test-injection` (Draft PR #8): `9138c4b`
-- `audit/order-integrity` (Draft PR #9): Stage 1 complete; Stage 2 security fixes applied (awaiting approval for web `Origin` `expected_total_iqd` enforcement and Stage 3 go-ahead)
+- `audit/order-integrity` (Draft PR #9): Stage 1, Stage 2, and Stage 3 complete (do NOT merge or deploy without explicit approval)
 
-## Stage 2 — Security & Privacy Findings
+## Client Compatibility Matrix (`expected_total_iqd`)
 
-| Area | Severity | Status | Summary & Fix |
+| Client / Version | Sends `expected_total_iqd`? | Compatible with `REQUIRE_EXPECTED_TOTAL=false` (Prod Rollout Step 1–2) | Compatible with `REQUIRE_EXPECTED_TOTAL=true` (Staging / Step 4) |
 |---|---|---|---|
-| Web settings panel (`#configModal` / `ja_web_config`) | P1 | Fixed (`300783d`) | Removed `#configModal`, `#openConfigBtn`, `#footerConfigBtn` from `web/index.html`; ignored & removed any saved `ja_web_config` in `localStorage`. Verified by Playwright Test 3. |
-| CI secrets on PRs & unit tests | P1 | Fixed (`e2b7507`) | Unit tests and `pull_request` builds in `android-ci.yml` and `ios-ci.yml` now use dummy config (`https://example.invalid`). Real secrets are passed only on `android-ci.yml` `push` to `main` or `workflow_dispatch`. Added `permissions: contents: read` to all workflows. |
-| RLS, grants, `SECURITY DEFINER`, `search_path` | P0 | Verified (`e2b7507`) | Added `supabase/tests/verify_security_rls.sql` (PG16): verified all `SECURITY DEFINER` functions pin `search_path=public`, `anon` has no `SELECT` on `orders`/`order_items`/`staff_profiles`, `anon`/`authenticated` cannot execute `place_order`/`claim_order_notification`, `get_order_by_token` returns no PII, and non-staff `authenticated` sees 0 rows. |
-| `x-forwarded-for` spoofing & input limits | P2 | Fixed | Updated `extractClientIp` in `place-order/index.ts` to prefer `cf-connecting-ip`, `x-real-ip`, or rightmost `x-forwarded-for` entry; added 32 KB body cap (`413`) and string length limits (`customer_name <= 100`, `address_note <= 300`). Residual note: in-memory `ipHits` is per-isolate (Cloudflare WAF + Turnstile provide durable edge protection). |
-| Secrets in APK / Web / Logs | P0 | Verified | Zero `service_role`, `TURNSTILE_SECRET_KEY`, or `TELEGRAM_BOT_TOKEN` references in `composeApp/` or `web/`. `AndroidManifest.xml` sets `android:allowBackup="false"`. |
-| Turnstile fail-closed & retry flow | P1 | Verified | `verifyCaptcha` fails closed (`503` if secret/hostname missing, `403` if token missing/hostname mismatch). App & Web reset single-use Turnstile tokens on retry. |
-| PII in client storage | P2 | Backlog / Note | `web/index.html` stores no PII in `localStorage`. Android `LocalStore.kt` stores `SavedOrderRef.notificationText` (contains name/phone/address for WhatsApp handoff) in `SharedPreferences` (`allowBackup="false"`). |
+| Web (live pre-PR #5/#7) | No | Yes | **No** (`400 EXPECTED_TOTAL_REQUIRED`) |
+| Web (PR #9 `audit/order-integrity`) | Yes (`subtotal + fee`) | Yes | Yes |
+| Android / iOS (no APK distributed) | N/A | N/A | N/A |
+| Android / iOS (PR #9 `audit/order-integrity`) | Yes (`subtotal + fee`) | Yes | Yes |
 
-## Proposal (Awaiting Approval): Require `expected_total_iqd` for Web `Origin`
-- In `supabase/functions/place-order/index.ts`: when `req.headers.get("origin")` matches `ALLOWED_ORIGIN` (the web storefront, which will deploy with `expected_total_iqd`), reject missing `expected_total_iqd` with `400 EXPECTED_TOTAL_REQUIRED` — while keeping it optional for requests without the web `Origin` until old web caches expire, or until `005` makes it mandatory globally.
+### Transition & Rollback Plan (Do NOT enable in Production yet)
+1. Apply `003_price_guard.sql` + `004_idempotency_payload_guard.sql` and deploy `place-order` with `REQUIRE_EXPECTED_TOTAL=false`.
+2. Deploy updated `web/` (PR #9) to Cloudflare Pages and publish Android/iOS builds from PR #9.
+3. **Transition window:** 48 hours after Cloudflare Pages deploy, conditioned on Edge Function logs showing 0 requests missing `expected_total_iqd` for 24 consecutive hours.
+4. Enable `REQUIRE_EXPECTED_TOTAL=true` (and later apply `005` only after explicit approval).
+5. **Rollback:** Set `REQUIRE_EXPECTED_TOTAL=false` in Supabase secrets immediately (no DB migration rollback required).
 
-## Stage 3 Backlog
-- **Variant price display and sorting bug:** Product cards in `App.kt` and `web/index.html` display and sort by `base_price_iqd` instead of the selected/minimum variant `price_override_iqd`.
+## Stage 3 — Correctness, UX & Performance
 
-## Test Evidence (Stage 2)
-- `.\gradlew.bat :composeApp:testDebugUnitTest :composeApp:assembleDebug :composeApp:assembleRelease --no-daemon` (with dummy `https://example.invalid`): **PASS** (20/20 unit tests + Debug & Release R8).
-- `psql ... -f supabase/tests/verify_security_rls.sql`: **PASS** (`ALL_SECURITY_RLS_TESTS_PASSED`).
-- `psql ... -f supabase/tests/verify_price_guard.sql` & `verify_order_integrity.sql`: **PASS**.
-- `deno check supabase/functions/place-order/index.ts` & `deno test --allow-env supabase/functions/place-order/index_test.ts`: **PASS** (4/4 passed).
-- `npm test` in `tests/web/` (Playwright): **PASS** (3/3 passed).
+- **Order confirmation contract (`61b023d`):**
+  - App (`ShopViewModel.kt`) and Web (`web/index.html`) rotate `pendingRequestId` after a confirmed `PRICE_CHANGED` rejection so the customer's approval starts a fresh attempt, while network timeouts keep `pendingRequestId` intact.
+  - PG16 test (`verify_order_integrity.sql` #7) proves retrying an already-committed `request_id` after a price change returns the original order (no duplicate, no `PRICE_CHANGED`).
+  - Edge Function `place-order` supports `REQUIRE_EXPECTED_TOTAL=true` (for staging) returning `400 EXPECTED_TOTAL_REQUIRED` when missing/`null`, distinct from `400 INVALID_EXPECTED_TOTAL` (`400`) and `PRICE_CHANGED` (`409`).
+- **Variant price display & sorting (`7369c8e`):**
+  - Added `ProductPricing.kt` + `ProductPricingTest.kt` (Kotlin) and `getProductDisplayPricing` / `formatProductCardPrice` + `pricing.spec.mjs` (Web).
+  - Cards show minimum available variant price (`price_override_iqd ?? base_price_iqd`) with `"ابتداءً من "` when available variants differ; out-of-stock variants never lower the card price; out-of-stock products sort after available ones.
+- **UX, RTL & Mocked Performance (`ux_perf.spec.mjs`):**
+  - Narrow 320px RTL viewport with `24px` root font-size revealed `#openCartBtn` overflowing off-screen in `<header>`; fixed with `flex-wrap` in `web/index.html`.
+  - Verified empty search, offline fail-closed `#outageBanner`, out-of-stock state, and `#checkoutTotal` visibility.
+  - **Mocked local benchmark (NOT staging):** `catalogLoadMs=631 ms`, `restRequests=4` (`branches`, `categories`, `products`, `delivery_areas`).
+
+## Verification Separation
+- **Passed in CI:** `Web Storefront Playwright CI`, `Supabase SQL & Edge Function CI`, `Android CI`, and `iOS Framework CI` (`linkDebugFrameworkIosSimulatorArm64` compile/link only).
+- **Verified on device:** **BLOCKED** (no physical Android/iOS device or live staging endpoint attached in this workspace; all client/web tests use mocked backends).
+- **Ready to deploy:** Not yet — awaiting user review of PR #9, production DB state check (`001`/`002`), and explicit deployment approval.
