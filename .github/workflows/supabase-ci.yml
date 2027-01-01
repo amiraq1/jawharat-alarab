@@ -4,9 +4,6 @@ on:
   pull_request:
     paths:
       - 'supabase/**'
-
-permissions:
-  contents: read
       - '.github/workflows/supabase-ci.yml'
   push:
     branches: [main, web-v2.2, feat/server-price-guard]
