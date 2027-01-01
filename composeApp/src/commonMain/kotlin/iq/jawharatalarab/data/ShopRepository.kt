@@ -119,10 +119,20 @@ class ShopRepository : ShopDataSource {
         )
         if (!response.status.isSuccess()) {
             val raw = runCatching { response.bodyAsText() }.getOrDefault("")
-            val errCode = runCatching {
-                json.decodeFromString<JsonObject>(raw)["error"]?.jsonPrimitive?.content
-            }.getOrNull() ?: "ORDER_REJECTED"
-            throw IllegalStateException(errCode)
+            val errObj = runCatching { json.decodeFromString<JsonObject>(raw) }.getOrNull()
+            val errCode = errObj?.get("error")?.jsonPrimitive?.content ?: "ORDER_REJECTED"
+            val formatted = when (errCode) {
+                "PRICE_CHANGED" -> {
+                    val actual = errObj?.get("actual_total_iqd")?.jsonPrimitive?.content
+                    if (actual != null) "PRICE_CHANGED:$actual" else errCode
+                }
+                "REQUEST_ID_CONFLICT" -> {
+                    val existingCode = errObj?.get("existing_order_code")?.jsonPrimitive?.content
+                    if (existingCode != null) "REQUEST_ID_CONFLICT:$existingCode" else errCode
+                }
+                else -> errCode
+            }
+            throw IllegalStateException(formatted)
         }
         return response.body()
     }

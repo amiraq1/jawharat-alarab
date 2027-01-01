@@ -83,7 +83,8 @@ data class PlaceOrderRequest(
     val fulfillment: String,
     @SerialName("delivery_area_id") val deliveryAreaId: String?,
     @SerialName("address_note") val addressNote: String,
-    val items: List<OrderItemPayload>
+    val items: List<OrderItemPayload>,
+    @SerialName("expected_total_iqd") val expectedTotalIqd: Int? = null
 )
 
 @Serializable
@@ -97,7 +98,8 @@ data class PlaceOrderResponse(
     @SerialName("delivery_fee_iqd") val deliveryFeeIqd: Int,
     @SerialName("total_iqd") val totalIqd: Int,
     @SerialName("branch_whatsapp") val branchWhatsapp: String,
-    @SerialName("notification_text") val notificationText: String
+    @SerialName("already_notified") val alreadyNotified: Boolean = false,
+    @SerialName("notification_text") val notificationText: String? = null
 )
 
 @Serializable
