@@ -1,0 +1,54 @@
+﻿{
+  "utc": "2027-01-01T18:36:32.992Z",
+  "viewports": [
+    {
+      "viewport": "320x720",
+      "dirA": "rtl",
+      "dirB": "rtl",
+      "overflowA": false,
+      "overflowB": false,
+      "pixelDiffPct": 0.17
+    },
+    {
+      "viewport": "375x812",
+      "dirA": "rtl",
+      "dirB": "rtl",
+      "overflowA": false,
+      "overflowB": false,
+      "pixelDiffPct": 0.14
+    },
+    {
+      "viewport": "390x844",
+      "dirA": "rtl",
+      "dirB": "rtl",
+      "overflowA": false,
+      "overflowB": false,
+      "pixelDiffPct": 0.13
+    },
+    {
+      "viewport": "768x1024",
+      "dirA": "rtl",
+      "dirB": "rtl",
+      "overflowA": false,
+      "overflowB": false,
+      "pixelDiffPct": 0.05
+    },
+    {
+      "viewport": "1280x800",
+      "dirA": "rtl",
+      "dirB": "rtl",
+      "overflowA": false,
+      "overflowB": false,
+      "pixelDiffPct": 0.03
+    },
+    {
+      "viewport": "1440x900",
+      "dirA": "rtl",
+      "dirB": "rtl",
+      "overflowA": false,
+      "overflowB": false,
+      "pixelDiffPct": 0.03
+    }
+  ],
+  "zoom200OverflowOn320": false
+}

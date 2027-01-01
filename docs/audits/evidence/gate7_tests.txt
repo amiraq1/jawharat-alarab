@@ -1,0 +1,12 @@
+﻿UTC: 2027-01-01T18:36:21Z
+EXIT_CODE: 0
+
+> jawharat-web-tests@1.0.0 test
+> node order_integrity.spec.mjs && node pricing.spec.mjs && node ux_perf.spec.mjs
+
+PASS: Test 1 (request_id preserved across cart edit & reload after attempted submit)
+PASS: Test 2 (REQUEST_ID_CONFLICT shows existing order code and requires explicit choice)
+PASS: Test 3 (settings panel removed and ja_web_config ignored)
+PASS: Web variant pricing & sorting (all 5 cases + asc/desc)
+PASS: RTL 320px large-text & states (mocked catalogLoadMs=684, restRequests=4)
+PASS: Offline/connection failure fail-closed outage banner

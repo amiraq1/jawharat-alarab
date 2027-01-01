@@ -1,0 +1,7 @@
+﻿{
+  "utc": "2027-01-01T18:34:50.274Z",
+  "csp": [],
+  "checkoutVisible": true,
+  "errors": [],
+  "failed": []
+}

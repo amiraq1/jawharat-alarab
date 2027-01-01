@@ -1,0 +1,145 @@
+﻿{
+  "note": "Supplementary non-comparable runs: Production (live Supabase) vs Preview alias (local demo mode). Strict A-vs-B Gate 5 on staging is BLOCKED by Gate 2.",
+  "prodMobile": {
+    "runs": [
+      {
+        "run": 1,
+        "score": 52,
+        "fcp": 4137,
+        "lcp": 4137,
+        "tbt": 1158,
+        "cls": 0.0479,
+        "si": 4607,
+        "ttfb": 57
+      },
+      {
+        "run": 2,
+        "score": 44,
+        "fcp": 5169,
+        "lcp": 5169,
+        "tbt": 1129,
+        "cls": 0.0479,
+        "si": 5187,
+        "ttfb": 51
+      },
+      {
+        "run": 3,
+        "score": 59,
+        "fcp": 3811,
+        "lcp": 3811,
+        "tbt": 894,
+        "cls": 0,
+        "si": 3811,
+        "ttfb": 55
+      }
+    ],
+    "summary": {
+      "score": {
+        "min": 44,
+        "median": 52,
+        "max": 59
+      },
+      "fcp": {
+        "min": 3811,
+        "median": 4137,
+        "max": 5169
+      },
+      "lcp": {
+        "min": 3811,
+        "median": 4137,
+        "max": 5169
+      },
+      "tbt": {
+        "min": 894,
+        "median": 1129,
+        "max": 1158
+      },
+      "cls": {
+        "min": 0,
+        "median": 0.0479,
+        "max": 0.0479
+      },
+      "si": {
+        "min": 3811,
+        "median": 4607,
+        "max": 5187
+      },
+      "ttfb": {
+        "min": 51,
+        "median": 55,
+        "max": 57
+      }
+    }
+  },
+  "previewMobile": {
+    "runs": [
+      {
+        "run": 1,
+        "score": 95,
+        "fcp": 1128,
+        "lcp": 1503,
+        "tbt": 260,
+        "cls": 0,
+        "si": 1501,
+        "ttfb": 81
+      },
+      {
+        "run": 2,
+        "score": 84,
+        "fcp": 1129,
+        "lcp": 1354,
+        "tbt": 621,
+        "cls": 0,
+        "si": 2141,
+        "ttfb": 83
+      },
+      {
+        "run": 3,
+        "score": 88,
+        "fcp": 1131,
+        "lcp": 1356,
+        "tbt": 493,
+        "cls": 0,
+        "si": 1641,
+        "ttfb": 86
+      }
+    ],
+    "summary": {
+      "score": {
+        "min": 84,
+        "median": 88,
+        "max": 95
+      },
+      "fcp": {
+        "min": 1128,
+        "median": 1129,
+        "max": 1131
+      },
+      "lcp": {
+        "min": 1354,
+        "median": 1356,
+        "max": 1503
+      },
+      "tbt": {
+        "min": 260,
+        "median": 493,
+        "max": 621
+      },
+      "cls": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "si": {
+        "min": 1501,
+        "median": 1641,
+        "max": 2141
+      },
+      "ttfb": {
+        "min": 81,
+        "median": 83,
+        "max": 86
+      }
+    }
+  }
+}

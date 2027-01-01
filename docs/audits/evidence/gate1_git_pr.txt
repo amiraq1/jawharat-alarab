@@ -1,0 +1,22 @@
+﻿UTC: 2027-01-01T18:34:18Z
+=== git status --short ===
+=== gh pr view 10 ===
+{"baseRefName":"audit/order-integrity","baseRefOid":"e6760091538bb162c2eaf0adc9be462dcb6765a4","headRefName":"perf/web-optimization","headRefOid":"e7fcac657e5eb667247292fa60f4ce5ef6acc15d","mergeable":"MERGEABLE","state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2027-01-01T18:07:53Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/amiraq1/jawharat-alarab/actions/runs/53178006289/job/164674986101","name":"web-playwright","startedAt":"2027-01-01T18:07:16Z","status":"COMPLETED","workflowName":"Web Storefront Playwright CI"}]}
+=== git log BASE..HEAD ===
+e7fcac6 (origin/perf/web-optimization, perf/web-optimization) fix(web): detach generic Cache-Control before immutable rules in _headers
+90a326a perf(web): phase 3 - responsive hero srcset, eager first-2 product images, cache headers and strict CSP
+0c04114 perf(web): phase 2 - parallelize categories fetch and render HTML skeleton immediately
+9e29d9c perf(web): phase 1 - static Tailwind CSS, self-hosted Cairo woff2, Supabase preconnect
+=== git diff --stat BASE...HEAD ===
+ tailwind.config.js                |   8 +++++++
+ tailwind.input.css                |   3 +++
+ web/README.md                     |   7 ++++++
+ web/_headers                      |  26 +++++++++++++++++++++-
+ web/assets/cairo-v31-arabic.woff2 | Bin 0 -> 30896 bytes
+ web/assets/cairo-v31-latin.woff2  | Bin 0 -> 33820 bytes
+ web/assets/hero-640.webp          | Bin 0 -> 29352 bytes
+ web/assets/hero-960.webp          | Bin 0 -> 45996 bytes
+ web/assets/tailwind.345d98f3.css  |   1 +
+ web/index.html                    |  44 ++++++++++++++++++++++++++++----------
+ 10 files changed, 77 insertions(+), 12 deletions(-)
+=== git diff --check BASE...HEAD ===
