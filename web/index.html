@@ -792,6 +792,30 @@ function renderBadges() {
       container.innerHTML = html;
     }
 
+    function getProductDisplayPricing(p) {
+      const variants = Array.isArray(p.variants) ? p.variants : [];
+      const available = variants.filter((v) => v.stock_qty > 0);
+      if (available.length > 0) {
+        const prices = available.map((v) => v.price_override_iqd ?? p.base_price_iqd);
+        return {
+          minPriceIqd: Math.min(...prices),
+          hasPriceRange: new Set(prices).size > 1,
+          isOutOfStock: false
+        };
+      }
+      const allPrices = variants.map((v) => v.price_override_iqd ?? p.base_price_iqd);
+      return {
+        minPriceIqd: allPrices.length > 0 ? Math.min(...allPrices) : p.base_price_iqd,
+        hasPriceRange: false,
+        isOutOfStock: true
+      };
+    }
+
+    function formatProductCardPrice(p) {
+      const pricing = getProductDisplayPricing(p);
+      return pricing.hasPriceRange ? `ابتداءً من ${formatIqd(pricing.minPriceIqd)}` : formatIqd(pricing.minPriceIqd);
+    }
+
     function renderProducts() {
       const grid = document.getElementById("productGrid");
       const empty = document.getElementById("emptyState");
@@ -813,8 +837,15 @@ function renderBadges() {
         return matchCat && matchQ;
       });
 
-      if (state.sortBy === "price-asc") list = [...list].sort((a, b) => a.base_price_iqd - b.base_price_iqd);
-      else if (state.sortBy === "price-desc") list = [...list].sort((a, b) => b.base_price_iqd - a.base_price_iqd);
+      if (state.sortBy === "price-asc" || state.sortBy === "price-desc") {
+        const asc = state.sortBy === "price-asc";
+        list = [...list].sort((a, b) => {
+          const pa = getProductDisplayPricing(a);
+          const pb = getProductDisplayPricing(b);
+          if (pa.isOutOfStock !== pb.isOutOfStock) return pa.isOutOfStock ? 1 : -1;
+          return asc ? pa.minPriceIqd - pb.minPriceIqd : pb.minPriceIqd - pa.minPriceIqd;
+        });
+      }
 
       if (list.length === 0) {
         grid.innerHTML = "";
@@ -846,7 +877,7 @@ function renderBadges() {
               <div class="space-y-1.5 cursor-pointer" data-open-product="${escapeHtml(p.id)}">
                 <h3 class="font-extrabold text-base text-[#12161E] leading-snug">${escapeHtml(p.name_ar)}</h3>
                 <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-base gold-text">${formatIqd(p.base_price_iqd)}</span>
+                  <span class="font-extrabold text-base gold-text">${formatProductCardPrice(p)}</span>
                   ${p.compare_at_price_iqd ? `<span class="text-xs text-stone-400 line-through">${formatIqd(p.compare_at_price_iqd)}</span>` : ""}
                 </div>
                 <div class="text-xs ${availCount > 0 ? "emerald-text" : "text-rose-600"} font-bold">
@@ -1319,7 +1350,7 @@ function renderBadges() {
               ${p.main_image_url ? `<img src="${escapeHtml(p.main_image_url)}" alt="${escapeHtml(p.name_ar)}" loading="lazy" decoding="async" class="w-14 h-14 rounded-xl object-cover shrink-0" />` : ""}
               <div class="min-w-0">
                 <div class="font-extrabold text-sm truncate">${escapeHtml(p.name_ar)}</div>
-                <div class="text-xs font-extrabold gold-text">${formatIqd(p.base_price_iqd)}</div>
+                <div class="text-xs font-extrabold gold-text">${formatProductCardPrice(p)}</div>
               </div>
             </div>
             <button type="button" data-open-from-fav="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-xl bg-[#12161E] text-white text-xs font-bold shrink-0">عرض</button>

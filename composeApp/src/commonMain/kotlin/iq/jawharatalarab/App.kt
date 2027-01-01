@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import iq.jawharatalarab.core.config.AppConfig
 import iq.jawharatalarab.core.format.IqdFormatter
+import iq.jawharatalarab.core.format.displayPricing
+import iq.jawharatalarab.core.format.formatCardPrice
 import iq.jawharatalarab.core.platform.TurnstileChallengeWidget
 import iq.jawharatalarab.core.platform.openExternalUrl
 import iq.jawharatalarab.data.ProductDto
@@ -252,8 +254,9 @@ private fun HomeView(
                                 Text(product.badgeAr, style = MaterialTheme.typography.labelSmall, color = EmeraldOk, fontWeight = FontWeight.Bold)
                             }
                             Text(product.nameAr, fontWeight = FontWeight.Bold)
+                            val pricing = remember(product) { product.displayPricing() }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(IqdFormatter.format(product.basePriceIqd), color = GoldAccent, fontWeight = FontWeight.ExtraBold)
+                                Text(formatCardPrice(pricing), color = GoldAccent, fontWeight = FontWeight.ExtraBold)
                                 product.compareAtPriceIqd?.let { oldPrice ->
                                     Text(
                                         IqdFormatter.format(oldPrice),
@@ -263,7 +266,11 @@ private fun HomeView(
                                     )
                                 }
                             }
-                            Text("${product.variants.count { it.stockQty > 0 }} مقاسات متوفرة", style = MaterialTheme.typography.bodySmall, color = MutedStone)
+                            Text(
+                                text = if (pricing.isOutOfStock) "نفذت الكمية حالياً" else "${product.variants.count { it.stockQty > 0 }} مقاسات متوفرة",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (pricing.isOutOfStock) Color(0xFFE11D48) else MutedStone
+                            )
                         }
                         IconButton(onClick = { onToggleFav(product.id) }) {
                             Icon(
@@ -367,10 +374,11 @@ private fun FavoritesView(state: ShopUiState, onProductClick: (String) -> Unit) 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("المفضلة (${favs.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
         items(favs, key = { it.id }) { p ->
+            val pricing = remember(p) { p.displayPricing() }
             Card(modifier = Modifier.fillMaxWidth().clickable { onProductClick(p.id) }) {
                 Column(Modifier.padding(14.dp)) {
                     Text(p.nameAr, fontWeight = FontWeight.Bold)
-                    Text(IqdFormatter.format(p.basePriceIqd), color = GoldAccent)
+                    Text(formatCardPrice(pricing), color = GoldAccent)
                 }
             }
         }
