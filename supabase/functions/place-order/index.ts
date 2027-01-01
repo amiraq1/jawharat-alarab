@@ -17,7 +17,21 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 5;
 const MAX_TRACKED_IPS = 1000;
+const MAX_BODY_BYTES = 32_768;
 const ipHits = new Map<string, number[]>();
+
+export function extractClientIp(req: Request): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const parts = xff.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
+  return "unknown";
+}
 
 function jsonResponse(payload: unknown, status: number): Response {
   return new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
@@ -186,14 +200,23 @@ export function createPlaceOrderHandler(deps: PlaceOrderDeps = {}) {
     return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405);
   }
 
-  const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const clientIp = extractClientIp(req);
   if (isRateLimited(clientIp)) {
     return jsonResponse({ error: "RATE_LIMITED" }, 429);
   }
 
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return jsonResponse({ error: "PAYLOAD_TOO_LARGE" }, 413);
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const rawText = await req.text();
+    if (new TextEncoder().encode(rawText).length > MAX_BODY_BYTES) {
+      return jsonResponse({ error: "PAYLOAD_TOO_LARGE" }, 413);
+    }
+    body = JSON.parse(rawText);
   } catch {
     return jsonResponse({ error: "INVALID_JSON" }, 400);
   }
@@ -201,8 +224,22 @@ export function createPlaceOrderHandler(deps: PlaceOrderDeps = {}) {
   if (typeof body.request_id !== "string" || !UUID_RE.test(body.request_id)) {
     return jsonResponse({ error: "INVALID_REQUEST_ID" }, 400);
   }
-  if (typeof body.customer_name !== "string" || typeof body.customer_phone !== "string") {
+  if (
+    typeof body.customer_name !== "string" ||
+    body.customer_name.trim().length > 100 ||
+    typeof body.customer_phone !== "string" ||
+    body.customer_phone.length > 30
+  ) {
     return jsonResponse({ error: "INVALID_CUSTOMER_FIELDS" }, 400);
+  }
+  if (typeof body.address_note === "string" && body.address_note.length > 300) {
+    return jsonResponse({ error: "INVALID_ADDRESS_NOTE" }, 400);
+  }
+  if (typeof body.branch_slug === "string" && body.branch_slug.length > 64) {
+    return jsonResponse({ error: "INVALID_BRANCH_SLUG" }, 400);
+  }
+  if (typeof body.turnstile_token === "string" && body.turnstile_token.length > 4096) {
+    return jsonResponse({ error: "CAPTCHA_FAILED" }, 403);
   }
   const fulfillment = body.fulfillment ?? "delivery";
   if (fulfillment !== "delivery" && fulfillment !== "pickup") {

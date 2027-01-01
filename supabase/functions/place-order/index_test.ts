@@ -142,3 +142,66 @@ Deno.test("failed Telegram send releases claim so retry delivers the alert witho
   assertEquals(delivered, 1);
   assertEquals(attempts, 2);
 });
+
+Deno.test("rate limiter resists x-forwarded-for leftmost spoofing", async () => {
+  const db = createMockDb();
+  const handler = createPlaceOrderHandler({
+    createSupabase: () => db.client,
+    verifyCaptchaFn: async () => ({ ok: true, status: 200, code: "OK" }),
+    sendTelegram: async () => true,
+  });
+
+  const realIp = "203.0.113.55";
+  let lastStatus = 0;
+  for (let i = 1; i <= 6; i++) {
+    const req = new Request("http://localhost/place-order", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-forwarded-for": `10.0.0.${i}, ${realIp}`,
+      },
+      body: JSON.stringify({
+        request_id: `00000000-0000-0000-0000-00000000002${i}`,
+        turnstile_token: "tok",
+        branch_slug: "hay-al-wafaa",
+        customer_name: "أحمد علي",
+        customer_phone: "07801234567",
+        fulfillment: "pickup",
+        delivery_area_id: null,
+        address_note: "",
+        items: [{ variant_id: "00000000-0000-0000-0000-000000000004", qty: 1 }],
+      }),
+    });
+    const res = await handler(req);
+    lastStatus = res.status;
+  }
+  assertEquals(lastStatus, 429);
+});
+
+Deno.test("rejects disallowed Origin and oversized body", async () => {
+  const db = createMockDb();
+  const handler = createPlaceOrderHandler({
+    createSupabase: () => db.client,
+    verifyCaptchaFn: async () => ({ ok: true, status: 200, code: "OK" }),
+    sendTelegram: async () => true,
+  });
+
+  const badOrigin = await handler(
+    new Request("http://localhost/place-order", {
+      method: "POST",
+      headers: { Origin: "https://evil.example", "Content-Type": "application/json" },
+      body: "{}",
+    }),
+  );
+  assertEquals(badOrigin.status, 403);
+
+  const bigBody = "x".repeat(40_000);
+  const tooLarge = await handler(
+    new Request("http://localhost/place-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.99" },
+      body: bigBody,
+    }),
+  );
+  assertEquals(tooLarge.status, 413);
+});
