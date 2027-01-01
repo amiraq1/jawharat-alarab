@@ -14,3 +14,10 @@
    supabase functions deploy place-order --no-verify-jwt
    ```
 3. **الواجهة على Cloudflare Pages:** ضع المفتاحين العامين (`SUPABASE_ANON_KEY` و`TURNSTILE_SITE_KEY`) في `DEFAULT_CONFIG` داخل `index.html`، وارفع ملفات الجذر (`index.html`, `mobile.css`, `assets/`, `manifest.webmanifest`, `robots.txt`, `sitemap.xml`, `_headers`) إلى Cloudflare Pages.
+
+## بناء ملف Tailwind CSS الثابت
+عند تعديل أصناف Tailwind داخل `web/index.html` أعد بناء الملف المصغّر من جذر المستودع:
+```bash
+npx tailwindcss@3.4.17 -c tailwind.config.js -i tailwind.input.css -o web/assets/tailwind.<hash>.css --minify
+```
+ثم حدّث اسم الملف في `<link rel="stylesheet" href="assets/tailwind.<hash>.css" />` داخل `web/index.html`.
