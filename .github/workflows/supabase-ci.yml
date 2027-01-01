@@ -55,19 +55,21 @@ jobs:
           ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
           SQL
 
-      - name: Apply migrations 001 -> 002 -> 003
+      - name: Apply migrations 001 -> 002 -> 003 -> 004
         env:
           PGPASSWORD: testpassword
         run: |
           psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/migrations/001_initial_schema.sql
           psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/migrations/002_upgrade_hardening.sql
           psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/migrations/003_price_guard.sql
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/migrations/004_idempotency_payload_guard.sql
 
-      - name: Run price-guard & privilege assertions
+      - name: Run price-guard & order-integrity assertions
         env:
           PGPASSWORD: testpassword
         run: |
           psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_price_guard.sql
+          psql -h localhost -U postgres -d jawharat_test -v ON_ERROR_STOP=1 -f supabase/tests/verify_order_integrity.sql
 
       - name: Verify place_order locks the product price until commit
         env:

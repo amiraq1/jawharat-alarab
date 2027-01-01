@@ -87,7 +87,20 @@ async function verifyCaptcha(
   }
 }
 
-function mapSqlError(raw: string): { code: string; status: number; actual_total_iqd?: number } {
+function mapSqlError(raw: string): {
+  code: string;
+  status: number;
+  actual_total_iqd?: number;
+  existing_order_code?: string;
+} {
+  if (raw.startsWith("REQUEST_ID_CONFLICT")) {
+    const existingOrderCode = raw.split(":")[1]?.trim();
+    return {
+      code: "REQUEST_ID_CONFLICT",
+      status: 409,
+      ...(existingOrderCode ? { existing_order_code: existingOrderCode } : {}),
+    };
+  }
   if (raw.startsWith("PRICE_CHANGED")) {
     const parsed = Number(raw.split(":")[1]);
     return {
@@ -224,14 +237,16 @@ Deno.serve(async (req) => {
       console.error("place_order RPC failed:", error.message);
       const mapped = mapSqlError(error.message ?? "");
       return jsonResponse(
-        mapped.actual_total_iqd !== undefined
-          ? { error: mapped.code, actual_total_iqd: mapped.actual_total_iqd }
-          : { error: mapped.code },
+        {
+          error: mapped.code,
+          ...(mapped.actual_total_iqd !== undefined ? { actual_total_iqd: mapped.actual_total_iqd } : {}),
+          ...(mapped.existing_order_code !== undefined ? { existing_order_code: mapped.existing_order_code } : {}),
+        },
         mapped.status,
       );
     }
 
-    if (data?.notification_text) {
+    if (!data?.already_notified && data?.notification_text) {
       const sent = await sendTelegramAlert(String(data.notification_text));
       if (sent && data?.order_id) {
         await supabase
