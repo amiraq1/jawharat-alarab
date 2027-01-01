@@ -26,18 +26,27 @@ function makeContext({ method = "GET", contentType = "text/html; charset=utf-8",
   return {
     request: new Request("https://preview.example.pages.dev/", { method }),
     env,
-    next: async () => new Response(body, { status: 200, headers: { "content-type": contentType, "content-length": String(Buffer.byteLength(body)) } })
+    next: async () => new Response(body, {
+      status: 200,
+      headers: {
+        "content-type": contentType,
+        "content-length": String(Buffer.byteLength(body)),
+        "etag": '"static-origin-etag"',
+        "last-modified": "Fri, 01 Jan 2027 00:00:00 GMT"
+      }
+    })
   };
 }
 
-// 1. Non-HTML assets pass through untouched
+// 1. Non-HTML assets pass through untouched (including validators)
 {
   const res = await onRequest(makeContext({
     contentType: "text/css; charset=utf-8",
     body: "body{color:red}",
-    env: { SUPABASE_ANON_KEY: "sb_publishable_123" }
+    env: { SUPABASE_ANON_KEY: "sb_publishable_12345678" }
   }));
   assert.equal(await res.text(), "body{color:red}");
+  assert.equal(res.headers.get("etag"), '"static-origin-etag"');
 }
 
 // 2. Missing env vars preserves local preview fallback
@@ -47,7 +56,7 @@ function makeContext({ method = "GET", contentType = "text/html; charset=utf-8",
   assert.ok(text.includes('SUPABASE_ANON_KEY: ""'));
 }
 
-// 3. Valid public env vars (publishable + anon JWT) are injected AND security/CSP headers are applied
+// 3. Valid public env vars (sb_publishable_ & anon JWT) are injected, validators stripped, and security/CSP headers applied
 {
   const anonJwt = makeJwt("anon");
   const res = await onRequest(makeContext({
@@ -62,23 +71,28 @@ function makeContext({ method = "GET", contentType = "text/html; charset=utf-8",
   assert.ok(text.includes(`"SUPABASE_ANON_KEY":"${anonJwt}"`));
   assert.ok(text.includes('"TURNSTILE_SITE_KEY":"1x00000000000000000000AA"'));
   assert.equal(res.headers.get("content-length"), null);
+  assert.equal(res.headers.get("etag"), null, "Stale ETag must be removed when HTML is mutated");
+  assert.equal(res.headers.get("last-modified"), null, "Stale Last-Modified must be removed when HTML is mutated");
   assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate");
   assert.equal(res.headers.get("x-frame-options"), "DENY");
   assert.equal(res.headers.get("x-content-type-options"), "nosniff");
   const csp = res.headers.get("content-security-policy") || "";
   assert.ok(csp.includes("connect-src 'self' https://gzabhpiglfabergznjoj.supabase.co https://staging-proj.supabase.co https://challenges.cloudflare.com"));
   assert.ok(csp.includes("img-src 'self' data: https://gzabhpiglfabergznjoj.supabase.co https://staging-proj.supabase.co"));
+
+  const pubRes = buildPublicRuntimeConfig({ SUPABASE_ANON_KEY: "sb_publishable_AbCdEf123456" });
+  assert.equal(pubRes.config.SUPABASE_ANON_KEY, "sb_publishable_AbCdEf123456");
 }
 
-// 4. Rejects sb_secret_, sbp_, service_role JWT, non-anon JWT, and non-https URLs, and escapes </script>
+// 4. Allowlist rejects sb_secret_, sbp_, unknown strings, service_role/non-anon JWTs, and non-https URLs, and escapes </script>
 {
-  for (const badKey of ["sb_secret_abc123", "SB_SECRET_UPPER", "sbp_12345", makeJwt("service_role"), makeJwt("supabase_admin"), "not.a.validjwt"]) {
+  for (const badKey of ["sb_secret_abc123", "SB_SECRET_UPPER", "sbp_12345", "arbitrary-unknown-string", makeJwt("service_role"), makeJwt("supabase_admin"), "not.a.validjwt"]) {
     const { config } = buildPublicRuntimeConfig({
       SUPABASE_URL: "http://insecure.example.com",
       SUPABASE_ANON_KEY: badKey
     });
     assert.equal(config.SUPABASE_URL, "https://gzabhpiglfabergznjoj.supabase.co");
-    assert.equal(config.SUPABASE_ANON_KEY, "", `Must reject secret/non-anon key: ${badKey}`);
+    assert.equal(config.SUPABASE_ANON_KEY, "", `Must reject non-allowlisted key: ${badKey}`);
   }
 
   const res = await onRequest(makeContext({

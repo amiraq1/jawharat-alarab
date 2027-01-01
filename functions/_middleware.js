@@ -32,9 +32,8 @@ function isValidHttpsUrl(value) {
   }
 }
 
-function isDisallowedSecretKey(token) {
-  const lower = token.toLowerCase();
-  if (lower.startsWith("sb_secret_") || lower.startsWith("sbp_")) {
+function isAllowedPublicSupabaseKey(token) {
+  if (/^sb_publishable_[A-Za-z0-9_-]{8,}$/.test(token)) {
     return true;
   }
   const parts = token.split(".");
@@ -43,11 +42,9 @@ function isDisallowedSecretKey(token) {
       const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
       const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
       const payload = JSON.parse(atob(b64 + pad));
-      if (!payload || payload.role !== "anon") {
-        return true;
-      }
+      return Boolean(payload && payload.role === "anon");
     } catch {
-      return true;
+      return false;
     }
   }
   return false;
@@ -71,7 +68,7 @@ export function buildPublicRuntimeConfig(env = {}) {
   }
 
   const anonKey = sanitizePublicString(env.SUPABASE_ANON_KEY);
-  if (anonKey && !isDisallowedSecretKey(anonKey)) {
+  if (anonKey && isAllowedPublicSupabaseKey(anonKey)) {
     config.SUPABASE_ANON_KEY = anonKey;
     hasOverride = true;
   }
@@ -94,6 +91,8 @@ export function buildPublicRuntimeConfig(env = {}) {
 export function buildSecurityHeaders(existingHeaders, supabaseOrigin) {
   const headers = new Headers(existingHeaders);
   headers.delete("content-length");
+  headers.delete("etag");
+  headers.delete("last-modified");
 
   const origins = Array.from(new Set([DEFAULT_SUPABASE_ORIGIN, supabaseOrigin].filter(Boolean))).join(" ");
   const csp = [
