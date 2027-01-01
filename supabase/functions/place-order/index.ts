@@ -247,7 +247,12 @@ export function createPlaceOrderHandler(deps: PlaceOrderDeps = {}) {
   }
 
   let expectedTotalIqd: number | null = null;
-  if (body.expected_total_iqd !== undefined && body.expected_total_iqd !== null) {
+  const requireExpectedTotal = (Deno.env.get("REQUIRE_EXPECTED_TOTAL") ?? "false").toLowerCase() === "true";
+  if (body.expected_total_iqd === undefined || body.expected_total_iqd === null) {
+    if (requireExpectedTotal) {
+      return jsonResponse({ error: "EXPECTED_TOTAL_REQUIRED" }, 400);
+    }
+  } else {
     if (
       typeof body.expected_total_iqd !== "number" ||
       !Number.isInteger(body.expected_total_iqd) ||

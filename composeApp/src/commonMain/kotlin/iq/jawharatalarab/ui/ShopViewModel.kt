@@ -435,7 +435,7 @@ class ShopViewModel(
             }.onFailure { err ->
                 val rawErr = err.message.orEmpty()
                 if (rawErr.startsWith("PRICE_CHANGED")) {
-                    localStore.saveHasAttemptedSubmit(false)
+                    val nextReqId = rotatePendingRequestIdAfterResolution()
                     runCatching {
                         val prods = repository.loadProducts(branch.id)
                         val areas = repository.loadDeliveryAreas(branch.id)
@@ -449,6 +449,7 @@ class ShopViewModel(
                                 products = prods,
                                 deliveryAreas = areas,
                                 cart = rec.cart,
+                                pendingRequestId = nextReqId,
                                 turnstileResetNonce = cur.turnstileResetNonce + 1,
                                 snackbarMessage = IqdFormatter.errorMessageAr(rawErr)
                             )
@@ -457,6 +458,7 @@ class ShopViewModel(
                         _state.update {
                             it.copy(
                                 isSubmittingOrder = false,
+                                pendingRequestId = nextReqId,
                                 turnstileResetNonce = it.turnstileResetNonce + 1,
                                 snackbarMessage = IqdFormatter.errorMessageAr(rawErr)
                             )

@@ -250,7 +250,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun handlesServerPriceChangedAndRequiresNewConfirmation() = runTest {
+    fun handlesServerPriceChangedAndStartsNewRequestIdForNewConfirmation() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val store = LocalStore(MapSettings())
         val repo = FakeDataSource(failWithError = "PRICE_CHANGED:70000")
@@ -262,7 +262,7 @@ class ShopViewModelTest {
         vm.submitOrder("أحمد علي", "07801234567", "pickup", null, "")
         advanceUntilIdle()
 
-        assertEquals(reqIdBefore, vm.state.value.pendingRequestId)
+        assertNotEquals(reqIdBefore, vm.state.value.pendingRequestId)
         assertEquals(1, vm.state.value.cart.size)
         assertTrue(vm.state.value.snackbarMessage?.contains("تغيّر السعر") == true)
         vm.dispose()

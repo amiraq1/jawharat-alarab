@@ -121,6 +121,22 @@ BEGIN
     END IF;
   END;
 
+  -- 7. Retrying an already-committed request_id after a price change returns the original order (no duplicate, no PRICE_CHANGED)
+  UPDATE products
+  SET base_price_iqd = base_price_iqd + 10000,
+      compare_at_price_iqd = NULL
+  WHERE id = (SELECT product_id FROM product_variants WHERE id = v_var);
+
+  v_res2 := place_order(
+    v_req1, 'hay-al-wafaa', 'أحمد علي', '07801234567',
+    'delivery', v_area1, 'قرب جامع حي الوفاء',
+    jsonb_build_array(jsonb_build_object('variant_id', v_var, 'qty', 1)),
+    (v_res1->>'total_iqd')::INT
+  );
+  IF v_res2->>'order_id' <> v_res1->>'order_id' OR (v_res2->>'total_iqd')::INT <> (v_res1->>'total_iqd')::INT THEN
+    RAISE EXCEPTION 'TEST_FAIL: retry after price change must return original order';
+  END IF;
+
   RAISE NOTICE 'ALL_ORDER_INTEGRITY_SQL_TESTS_PASSED';
 END $$;
 

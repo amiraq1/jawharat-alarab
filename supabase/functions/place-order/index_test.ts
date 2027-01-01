@@ -205,3 +205,59 @@ Deno.test("rejects disallowed Origin and oversized body", async () => {
   );
   assertEquals(tooLarge.status, 413);
 });
+
+Deno.test("REQUIRE_EXPECTED_TOTAL distinguishes missing/null vs invalid vs price mismatch", async () => {
+  const db = createMockDb();
+  const handler = createPlaceOrderHandler({
+    createSupabase: () => db.client,
+    verifyCaptchaFn: async () => ({ ok: true, status: 200, code: "OK" }),
+    sendTelegram: async () => true,
+  });
+
+  Deno.env.set("REQUIRE_EXPECTED_TOTAL", "true");
+  try {
+    const basePayload = {
+      request_id: "00000000-0000-0000-0000-000000000031",
+      turnstile_token: "tok",
+      branch_slug: "hay-al-wafaa",
+      customer_name: "أحمد علي",
+      customer_phone: "07801234567",
+      fulfillment: "pickup",
+      delivery_area_id: null,
+      address_note: "",
+      items: [{ variant_id: "00000000-0000-0000-0000-000000000004", qty: 1 }],
+    };
+
+    const missingRes = await handler(
+      new Request("http://localhost/place-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.11" },
+        body: JSON.stringify(basePayload),
+      }),
+    );
+    assertEquals(missingRes.status, 400);
+    assertEquals((await missingRes.json()).error, "EXPECTED_TOTAL_REQUIRED");
+
+    const nullRes = await handler(
+      new Request("http://localhost/place-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.12" },
+        body: JSON.stringify({ ...basePayload, expected_total_iqd: null }),
+      }),
+    );
+    assertEquals(nullRes.status, 400);
+    assertEquals((await nullRes.json()).error, "EXPECTED_TOTAL_REQUIRED");
+
+    const invalidRes = await handler(
+      new Request("http://localhost/place-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.13" },
+        body: JSON.stringify({ ...basePayload, expected_total_iqd: -5 }),
+      }),
+    );
+    assertEquals(invalidRes.status, 400);
+    assertEquals((await invalidRes.json()).error, "INVALID_EXPECTED_TOTAL");
+  } finally {
+    Deno.env.delete("REQUIRE_EXPECTED_TOTAL");
+  }
+});

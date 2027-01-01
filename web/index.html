@@ -1275,7 +1275,7 @@ function renderBadges() {
           return;
         }
         if (/PRICE_CHANGED/.test(err.message)) {
-          setAttemptedSubmit(false);
+          rotatePendingRequestIdAfterResolution();
           const areaId = state.selectedAreaId;
           await loadCatalog();
           cleanupTurnstileWidget();
