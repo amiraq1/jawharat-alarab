@@ -9,8 +9,24 @@ const MAX_REQUESTS_PER_WINDOW = 5;
 const MAX_TRACKED_IPS = 1000;
 const ipHits = new Map<string, number[]>();
 
-function jsonResponse(payload: unknown, status: number): Response {
-  return new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
+function corsHeadersFor(origin: string | null): Record<string, string> {
+  const configured = (Deno.env.get("CORS_ALLOWED_ORIGIN") ?? "")
+    .split(",")
+    .map((value) => { const v = value.trim(); return v.endsWith("/") ? v.slice(0, -1) : v; })
+    .filter(Boolean);
+  const base: Record<string, string> = {
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+  if (configured.length === 0) {
+    return { ...base, "Access-Control-Allow-Origin": "*" };
+  }
+  if (origin && configured.includes(origin.endsWith("/") ? origin.slice(0, -1) : origin)) {
+    return { ...base, "Access-Control-Allow-Origin": origin };
+  }
+  return base;
 }
 
 function isRateLimited(key: string): boolean {
@@ -120,48 +136,56 @@ async function sendTelegramAlert(text: string): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
+  const cors = corsHeadersFor(req.headers.get("origin"));
+  const reply = (payload: unknown, status: number) =>
+    new Response(JSON.stringify(payload), { status, headers: { ...JSON_HEADERS, ...cors } });
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: cors });
+  }
+
   if (req.method !== "POST") {
-    return jsonResponse({ error: "METHOD_NOT_ALLOWED" }, 405);
+    return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
   }
 
   const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (isRateLimited(clientIp)) {
-    return jsonResponse({ error: "RATE_LIMITED" }, 429);
+    return reply({ error: "RATE_LIMITED" }, 429);
   }
 
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
-    return jsonResponse({ error: "INVALID_JSON" }, 400);
+    return reply({ error: "INVALID_JSON" }, 400);
   }
 
   if (typeof body.request_id !== "string" || !UUID_RE.test(body.request_id)) {
-    return jsonResponse({ error: "INVALID_REQUEST_ID" }, 400);
+    return reply({ error: "INVALID_REQUEST_ID" }, 400);
   }
   if (typeof body.customer_name !== "string" || typeof body.customer_phone !== "string") {
-    return jsonResponse({ error: "INVALID_CUSTOMER_FIELDS" }, 400);
+    return reply({ error: "INVALID_CUSTOMER_FIELDS" }, 400);
   }
   const fulfillment = body.fulfillment ?? "delivery";
   if (fulfillment !== "delivery" && fulfillment !== "pickup") {
-    return jsonResponse({ error: "INVALID_FULFILLMENT" }, 400);
+    return reply({ error: "INVALID_FULFILLMENT" }, 400);
   }
 
   const items = body.items;
   if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
-    return jsonResponse({ error: "INVALID_ITEMS" }, 400);
+    return reply({ error: "INVALID_ITEMS" }, 400);
   }
   for (const item of items) {
     const obj = item as Record<string, unknown>;
     const qty = Number(obj?.qty);
     if (!obj || typeof obj.variant_id !== "string" || !UUID_RE.test(obj.variant_id) || !Number.isInteger(qty) || qty < 1 || qty > 20) {
-      return jsonResponse({ error: "INVALID_ITEM_ENTRY" }, 400);
+      return reply({ error: "INVALID_ITEM_ENTRY" }, 400);
     }
   }
 
   const captcha = await verifyCaptcha(String(body.turnstile_token ?? ""), clientIp);
   if (!captcha.ok) {
-    return jsonResponse({ error: captcha.code }, captcha.status);
+    return reply({ error: captcha.code }, captcha.status);
   }
 
   try {
@@ -185,7 +209,7 @@ Deno.serve(async (req) => {
       const mapped = mapSqlError(error.message ?? "");
       // Known validation codes are client errors; anything else is a server fault.
       const status = mapped === "ORDER_REJECTED" ? 500 : 400;
-      return jsonResponse({ error: mapped }, status);
+      return reply({ error: mapped }, status);
     }
 
     if (data?.notification_text) {
@@ -198,9 +222,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    return jsonResponse(data, 200);
+    return reply(data, 200);
   } catch (err) {
     console.error("Unexpected place-order error:", err);
-    return jsonResponse({ error: "INTERNAL_ERROR" }, 500);
+    return reply({ error: "INTERNAL_ERROR" }, 500);
   }
 });
