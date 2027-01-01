@@ -654,6 +654,11 @@
     async function supaFetch(path, options = {}) {
       const url = `${state.config.SUPABASE_URL.replace(/\/$/, "")}${path}`;
       const controller = new AbortController();
+      const onExternalAbort = () => controller.abort();
+      if (options.signal) {
+        if (options.signal.aborted) controller.abort();
+        else options.signal.addEventListener("abort", onExternalAbort, { once: true });
+      }
       const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
       const headers = Object.assign({
         apikey: state.config.SUPABASE_ANON_KEY,
@@ -680,10 +685,15 @@
         throw err;
       } finally {
         clearTimeout(timer);
+        if (options.signal) options.signal.removeEventListener("abort", onExternalAbort);
       }
     }
 
+    let catalogAbortController = null;
     async function loadCatalog() {
+      if (catalogAbortController) catalogAbortController.abort();
+      const controller = new AbortController();
+      catalogAbortController = controller;
       const loadingEl = document.getElementById("loadingBanner");
       const modeText = document.getElementById("modeBadgeText");
       const statusDot = document.getElementById("statusDot");
@@ -712,13 +722,16 @@
       loadingEl.classList.remove("hidden");
       outageBanner.classList.add("hidden");
       try {
+        const fetchOpts = { signal: controller.signal };
         const categoriesPromise = supaFetch(
-          `/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`
+          `/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`,
+          fetchOpts
         );
         categoriesPromise.catch(() => {});
 
         const branches = await supaFetch(
-          `/rest/v1/branches?slug=eq.${encodeURIComponent(state.config.BRANCH_SLUG)}&is_active=eq.true&select=id,slug,name_ar,address_ar,whatsapp_phone`
+          `/rest/v1/branches?slug=eq.${encodeURIComponent(state.config.BRANCH_SLUG)}&is_active=eq.true&select=id,slug,name_ar,address_ar,whatsapp_phone`,
+          fetchOpts
         );
         if (!Array.isArray(branches) || branches.length === 0) throw new Error("BRANCH_NOT_FOUND");
         const branch = branches[0];
@@ -726,10 +739,12 @@
         const [cats, prods, areas] = await Promise.all([
           categoriesPromise,
           supaFetch(
-            `/rest/v1/products?is_active=eq.true&product_variants.branch_id=eq.${encodeURIComponent(branch.id)}&product_variants.is_active=eq.true&order=is_featured.desc,created_at.desc&select=id,category_id,name_ar,description_ar,base_price_iqd,compare_at_price_iqd,badge_ar,main_image_url,is_featured,product_variants(id,branch_id,color_name_ar,color_hex,size_label,price_override_iqd,stock_qty,image_url,is_active)`
+            `/rest/v1/products?is_active=eq.true&product_variants.branch_id=eq.${encodeURIComponent(branch.id)}&product_variants.is_active=eq.true&order=is_featured.desc,created_at.desc&select=id,category_id,name_ar,description_ar,base_price_iqd,compare_at_price_iqd,badge_ar,main_image_url,is_featured,product_variants(id,branch_id,color_name_ar,color_hex,size_label,price_override_iqd,stock_qty,image_url,is_active)`,
+            fetchOpts
           ),
           supaFetch(
-            `/rest/v1/delivery_areas?branch_id=eq.${encodeURIComponent(branch.id)}&is_active=eq.true&order=sort_order.asc&select=id,name_ar,fee_iqd`
+            `/rest/v1/delivery_areas?branch_id=eq.${encodeURIComponent(branch.id)}&is_active=eq.true&order=sort_order.asc&select=id,name_ar,fee_iqd`,
+            fetchOpts
           )
         ]);
 
@@ -748,6 +763,7 @@
         showToast("تم تحميل الكتالوج الحي من فرع حي الوفاء");
       syncCartWithCatalog();
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error('Catalog load failed:', err);
         // FAIL-CLOSED: NEVER fall back to DEMO_DATA or fake orders when live Supabase is configured!
         state.isLive = false;
@@ -761,8 +777,11 @@
         modeText.textContent = "تعذّر الاتصال الحي — الطلبات متوقفة";
         showToast("تعذّر الاتصال بخادم المتجر، أعد المحاولة");
       } finally {
-        loadingEl.classList.add("hidden");
-        renderAll();
+        if (catalogAbortController === controller) {
+          catalogAbortController = null;
+          loadingEl.classList.add("hidden");
+          renderAll();
+        }
       }
     }
 
@@ -1469,7 +1488,9 @@ function renderBadges() {
       renderBadges();
       renderCategories();
       renderProducts();
-      renderCartDrawer();
+      if (!document.getElementById("cartDrawer").classList.contains("hidden")) {
+        renderCartDrawer();
+      }
     }
 
     // Event Wiring
@@ -1494,11 +1515,13 @@ function renderBadges() {
     });
     document.getElementById("heroTrackBtn").addEventListener("click", openOrdersModal);
 
+    let searchDebounceTimer = null;
     ["searchInputDesktop", "searchInputMobile"].forEach((id) => {
       document.getElementById(id).addEventListener("input", (e) => {
         state.searchQuery = e.target.value;
         document.getElementById(id === "searchInputDesktop" ? "searchInputMobile" : "searchInputDesktop").value = state.searchQuery;
-        renderProducts();
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(renderProducts, 150);
       });
     });
 
@@ -1531,11 +1554,18 @@ function renderBadges() {
       const favBtn = e.target.closest("[data-toggle-fav]");
       if (favBtn) {
         const pid = favBtn.dataset.toggleFav;
-        if (state.favorites.has(pid)) state.favorites.delete(pid);
-        else state.favorites.add(pid);
+        const isFav = !state.favorites.has(pid);
+        if (isFav) state.favorites.add(pid);
+        else state.favorites.delete(pid);
         safeStore.set(storagePrefix() + "favs", Array.from(state.favorites));
+        favBtn.setAttribute("aria-label", isFav ? "إزالة من المفضلة" : "إضافة إلى المفضلة");
+        favBtn.setAttribute("aria-pressed", String(isFav));
+        const icon = favBtn.querySelector("span");
+        if (icon) {
+          icon.className = `${isFav ? "text-rose-600" : "text-stone-400"} text-base`;
+          icon.textContent = isFav ? "♥" : "♡";
+        }
         renderBadges();
-        renderProducts();
         return;
       }
       const openBtn = e.target.closest("[data-open-product]");
