@@ -10,6 +10,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import iq.jawharatalarab.core.config.AppConfig
 import iq.jawharatalarab.core.network.SupabaseFactory
+import iq.jawharatalarab.core.platform.isReleaseBuild
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -26,7 +27,9 @@ interface ShopDataSource {
     suspend fun refreshOrderStatus(orderCode: String, trackingToken: String): Result<String?>
 }
 
-class ShopRepository : ShopDataSource {
+class ShopRepository(
+    private val allowDemoOrders: Boolean = !isReleaseBuild()
+) : ShopDataSource {
     private val client get() = SupabaseFactory.client
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -88,6 +91,9 @@ class ShopRepository : ShopDataSource {
     override suspend fun placeOrder(request: PlaceOrderRequest): PlaceOrderResponse {
         val sb = client
         if (sb == null) {
+            if (!allowDemoOrders) {
+                throw IllegalStateException("STORE_NOT_CONFIGURED")
+            }
             val subtotal = request.items.sumOf { item ->
                 val product = DemoCatalog.products.firstOrNull { p -> p.variants.any { it.id == item.variantId } }
                 val variant = product?.variants?.firstOrNull { it.id == item.variantId }
