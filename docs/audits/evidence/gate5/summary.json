@@ -1,0 +1,224 @@
+{
+  "A": {
+    "runs": [
+      {
+        "round": 1,
+        "score": 41,
+        "fcp": 4842,
+        "lcp": 4935,
+        "tbt": 1764,
+        "cls": 0.0877,
+        "si": 4842,
+        "ttfb": 54,
+        "requests": 13,
+        "transferKB": 335.6
+      },
+      {
+        "round": 2,
+        "score": 61,
+        "fcp": 3972,
+        "lcp": 3972,
+        "tbt": 698,
+        "cls": 0,
+        "si": 3972,
+        "ttfb": 25,
+        "requests": 13,
+        "transferKB": 335.6
+      },
+      {
+        "round": 3,
+        "score": 60,
+        "fcp": 3919,
+        "lcp": 3919,
+        "tbt": 780,
+        "cls": 0.0223,
+        "si": 3919,
+        "ttfb": 14,
+        "requests": 13,
+        "transferKB": 335.6
+      },
+      {
+        "round": 4,
+        "score": 67,
+        "fcp": 3685,
+        "lcp": 3685,
+        "tbt": 557,
+        "cls": 0,
+        "si": 3685,
+        "ttfb": 7,
+        "requests": 13,
+        "transferKB": 335.5
+      },
+      {
+        "round": 5,
+        "score": 52,
+        "fcp": 5372,
+        "lcp": 5372,
+        "tbt": 598,
+        "cls": 0,
+        "si": 5372,
+        "ttfb": 17,
+        "requests": 13,
+        "transferKB": 335.5
+      }
+    ],
+    "summary": {
+      "score": {
+        "min": 41,
+        "median": 60,
+        "max": 67
+      },
+      "fcp": {
+        "min": 3685,
+        "median": 3972,
+        "max": 5372
+      },
+      "lcp": {
+        "min": 3685,
+        "median": 3972,
+        "max": 5372
+      },
+      "tbt": {
+        "min": 557,
+        "median": 698,
+        "max": 1764
+      },
+      "cls": {
+        "min": 0,
+        "median": 0,
+        "max": 0.0877
+      },
+      "si": {
+        "min": 3685,
+        "median": 3972,
+        "max": 5372
+      },
+      "ttfb": {
+        "min": 7,
+        "median": 17,
+        "max": 54
+      },
+      "requests": {
+        "min": 13,
+        "median": 13,
+        "max": 13
+      },
+      "transferKB": {
+        "min": 335.5,
+        "median": 335.6,
+        "max": 335.6
+      }
+    }
+  },
+  "B": {
+    "runs": [
+      {
+        "round": 1,
+        "score": 86,
+        "fcp": 1076,
+        "lcp": 1826,
+        "tbt": 521,
+        "cls": 0,
+        "si": 1463,
+        "ttfb": 14,
+        "requests": 12,
+        "transferKB": 199
+      },
+      {
+        "round": 2,
+        "score": 89,
+        "fcp": 1068,
+        "lcp": 1818,
+        "tbt": 439,
+        "cls": 0.0223,
+        "si": 1310,
+        "ttfb": 10,
+        "requests": 12,
+        "transferKB": 199
+      },
+      {
+        "round": 3,
+        "score": 79,
+        "fcp": 1080,
+        "lcp": 1830,
+        "tbt": 862,
+        "cls": 0,
+        "si": 1884,
+        "ttfb": 12,
+        "requests": 12,
+        "transferKB": 199
+      },
+      {
+        "round": 4,
+        "score": 87,
+        "fcp": 1066,
+        "lcp": 1816,
+        "tbt": 500,
+        "cls": 0.0223,
+        "si": 1408,
+        "ttfb": 9,
+        "requests": 12,
+        "transferKB": 199
+      },
+      {
+        "round": 5,
+        "score": 99,
+        "fcp": 1065,
+        "lcp": 1815,
+        "tbt": 80,
+        "cls": 0.0223,
+        "si": 1065,
+        "ttfb": 8,
+        "requests": 12,
+        "transferKB": 199
+      }
+    ],
+    "summary": {
+      "score": {
+        "min": 79,
+        "median": 87,
+        "max": 99
+      },
+      "fcp": {
+        "min": 1065,
+        "median": 1068,
+        "max": 1080
+      },
+      "lcp": {
+        "min": 1815,
+        "median": 1818,
+        "max": 1830
+      },
+      "tbt": {
+        "min": 80,
+        "median": 500,
+        "max": 862
+      },
+      "cls": {
+        "min": 0,
+        "median": 0.0223,
+        "max": 0.0223
+      },
+      "si": {
+        "min": 1065,
+        "median": 1408,
+        "max": 1884
+      },
+      "ttfb": {
+        "min": 8,
+        "median": 10,
+        "max": 14
+      },
+      "requests": {
+        "min": 12,
+        "median": 12,
+        "max": 12
+      },
+      "transferKB": {
+        "min": 199,
+        "median": 199,
+        "max": 199
+      }
+    }
+  }
+}

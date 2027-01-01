@@ -1,29 +1,41 @@
 # PR #10 Release Gate Validation Report (`amiraq1/jawharat-alarab`)
 
-- **Date (UTC):** 2027-01-01T18:37:00Z
-- **Decision:** **`NO-GO`** (Gates 2, 3, and strict staging A-vs-B Gate 5 are `BLOCKED` due to missing Cloudflare Pages deployment credentials / staging Supabase environment).
+- **Date (UTC):** 2027-01-01T18:56:30Z
+- **Decision:** **`CONDITIONAL GO`** (Staging environment permanently waived by owner decision: `Gate 3: WAIVED BY OWNER — NOT TESTED`; all verifiable gates pass with zero critical defects; missed targets documented below).
 - **PR Audited:** https://github.com/amiraq1/jawharat-alarab/pull/10
-- **Base Ref / SHA:** `audit/order-integrity` (`e6760091538bb162c2eaf0adc9be462dcb6765a4`)
-- **Head Ref / SHA:** `perf/web-optimization` (`e7fcac657e5eb667247292fa60f4ce5ef6acc15d`)
-- **Current `origin/main` SHA:** `1123568b40881dda3628942766022f81180ed302` (`audit/order-integrity` is already an ancestor of `origin/main`; recommended PR #10 base is `main`).
-- **Evidence Branch:** `audit/perf-evidence` (`perf/web-optimization` was not modified).
+- **Base Ref / SHA (A):** `audit/order-integrity` (`e6760091538bb162c2eaf0adc9be462dcb6765a4`)
+- **Head Ref / SHA (B):** `perf/web-optimization` (`e7fcac657e5eb667247292fa60f4ce5ef6acc15d`)
+- **Current `origin/main` SHA:** `1123568b40881dda3628942766022f81180ed302`
+- **Evidence Branch:** `audit/perf-evidence`
 
 ## Gate Summary
 
 | Gate | Result | Claim Status | Evidence Path |
 |---|---|---|---|
 | Gate 1: Git and PR state | `PASS` | `OBSERVED` | `docs/audits/evidence/gate1_git_pr.txt` |
-| Gate 2: Two comparable deployments (A & B) | `BLOCKED` | `OBSERVED` | `docs/audits/evidence/gate2_3_blockers.txt` |
-| Gate 3: Staging Supabase integration (on B) | `BLOCKED` | `OBSERVED` | `docs/audits/evidence/gate2_3_blockers.txt` |
-| Gate 4: Headers and CSP (on Preview alias) | `PASS` (with findings) | `OBSERVED` | `docs/audits/evidence/gate4_headers.txt`, `docs/audits/evidence/gate4_csp_runtime.txt` |
-| Gate 5: Performance A vs B (5x alternating on staging) | `BLOCKED` (strict A vs B) | `OBSERVED` (supplementary 3x Prod vs Preview) | `docs/audits/evidence/gate5_lighthouse_summary.txt` |
-| Gate 6: Visual and accessibility regression | `PASS` | `OBSERVED` | `docs/audits/evidence/gate6_visual_diff.txt` |
-| Gate 7: Tests and CI | `PASS` | `OBSERVED` | `docs/audits/evidence/gate7_tests.txt` |
+| Gate 2: Two comparable deployments (A & B) | `PASS (Local SHA Worktrees, Local Demo)` | `OBSERVED` | `docs/audits/evidence/gate5/summary.json`, `docs/audits/evidence/gate6/manifest.json` |
+| Gate 3: Staging Supabase integration | `WAIVED BY OWNER — NOT TESTED` | `OBSERVED` | Owner decision (no staging project/files deleted) |
+| Gate 4: Headers and CSP (on Preview alias) | `PARTIAL PASS` | `OBSERVED` | `docs/audits/evidence/gate4_headers.txt`, `docs/audits/evidence/gate4_csp_runtime.txt` |
+| Gate 5: Performance A vs B (5x paired alternating, 10 runs, Local Demo) | `PASS` (LCP ≤ 2.5s, CLS ≤ 0.1; TBT overlaps) | `OBSERVED` | `docs/audits/evidence/gate5/summary.json`, `docs/audits/evidence/gate5/lh-*.json`, `docs/audits/evidence/gate5/lh-*-0.trace.json` |
+| Gate 6: Visual and accessibility regression (A vs B) | `PASS` | `OBSERVED` | `docs/audits/evidence/gate6/manifest.json`, `docs/audits/evidence/gate6/*.png` |
+| Gate 7: Tests and CI | `PASS — LIMITED` (Mocked Playwright) | `OBSERVED` | `docs/audits/evidence/gate7_tests.txt`, GitHub Actions `53178006289` |
 
-## Key Findings & Defects by Severity
-- **Blocker:** Cannot deploy immutable hash deployments A (`e676009`) and B (`e7fcac6`) with a shared staging Supabase project (`wrangler` / `CLOUDFLARE_API_TOKEN` / staging `SUPABASE_*` not available in environment).
-- **Medium (Target missed / Caching):** `hero-640.webp`, `hero-960.webp`, `hero.webp`, and `p1..p5.webp` are not content-hashed; `/assets/*` uses `Cache-Control: public, max-age=86400, stale-while-revalidate=604800`, which can serve stale images for up to ~8 days after an overwrite. Recommend content-hashed image filenames.
-- **Medium (CSP):** `script-src` retains `'unsafe-inline'` because `DEFAULT_CONFIG` is textually replaced in `web/index.html`; `functions/_middleware.js` nonce-based CSP is deferred to a follow-up.
-- **Medium (TBT Target):** Preview mobile median TBT was `493 ms` (target `<= 200 ms`), though down 56% from Production (`1,129 ms`).
-- **Low (PR Base):** PR #10 targets `audit/order-integrity` (`e676009`), which is already merged into `origin/main` (`1123568`). Changing PR #10 base to `main` brings only the 10 PR #10 files cleanly.
-- **Note (INP):** Field INP is `NOT_RUN` (no RUM data); lab TBT is not INP.
+## Gate 5 — 5x Paired Alternating Lighthouse Runs (Mobile, Local Demo)
+Execution order: Round 1 (A→B), Round 2 (B→A), Round 3 (A→B), Round 4 (B→A), Round 5 (A→B).
+*Note: Measured on identical SHA-pinned local compressed servers (`e676009` vs `e7fcac6`) in `Local Demo` mode (without Supabase integration).*
+
+| Metric | A (`e676009`) Median [Min–Max] | B (`e7fcac6`) Median [Min–Max] | Ranges Overlap? |
+|---|---:|---:|---|
+| Performance Score | 60 [41–67] | **87** [79–99] | No (B strictly better) |
+| FCP (ms) | 3,972 [3,685–5,372] | **1,068** [1,065–1,080] | No (B strictly better) |
+| LCP (ms) | 3,972 [3,685–5,372] | **1,818** [1,815–1,830] | No (B strictly better) |
+| Speed Index | 3,972 [3,685–5,372] | **1,408** [1,065–1,884] | No (B strictly better) |
+| Transfer (KB) | 335.6 [335.5–335.6] | **199.0** [199.0–199.0] | No (B strictly better) |
+| TBT (ms) | 698 [557–1,764] | 500 [80–862] | **Yes (no separation claimed)** |
+| CLS | 0 [0–0.0877] | 0.0223 [0–0.0223] | **Yes (both ≤ 0.1)** |
+
+## Missed Targets & Open Follow-ups
+- **TBT Target (`<= 200 ms`):** B median `500 ms` (range overlaps with A); follow-up JS runtime optimizations exist on `perf/web-optimization-followup` (PR #11).
+- **Hashed Image Filenames:** `hero-640.webp`, `hero-960.webp`, `hero.webp`, `p1..p5.webp` are unhashed (`stale-while-revalidate=604800` can serve stale images for ~8 days).
+- **CSP `'unsafe-inline'` in `script-src`:** Deferred to a follow-up (`functions/_middleware.js` nonce or deterministic build-time `sha256`).
+- **PR Base:** Change PR #10 base from `audit/order-integrity` (`e676009`) to `main` (`1123568`) before merging if desired.

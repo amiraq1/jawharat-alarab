@@ -1,0 +1,152 @@
+{
+  "generatedAtUtc": "2027-01-01T18:52:42.527Z",
+  "shaA": "e6760091538bb162c2eaf0adc9be462dcb6765a4",
+  "shaB": "e7fcac657e5eb667247292fa60f4ce5ef6acc15d",
+  "zoom200OverflowOn320B": false,
+  "viewports": [
+    {
+      "viewport": "320x720",
+      "route": "/",
+      "dataSource": "DEMO_DATA (local preview mode, identical)",
+      "capturedAtUtc": "2027-01-01T18:52:11.231Z",
+      "A": {
+        "sha": "e6760091538bb162c2eaf0adc9be462dcb6765a4",
+        "file": "A_320x720.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "B": {
+        "sha": "e7fcac657e5eb667247292fa60f4ce5ef6acc15d",
+        "file": "B_320x720.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "diff": {
+        "file": "diff_320x720.png",
+        "pixelDiffPct": 0.17,
+        "diffPixels": 396,
+        "totalPixels": 230400
+      }
+    },
+    {
+      "viewport": "375x812",
+      "route": "/",
+      "dataSource": "DEMO_DATA (local preview mode, identical)",
+      "capturedAtUtc": "2027-01-01T18:52:18.234Z",
+      "A": {
+        "sha": "e6760091538bb162c2eaf0adc9be462dcb6765a4",
+        "file": "A_375x812.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "B": {
+        "sha": "e7fcac657e5eb667247292fa60f4ce5ef6acc15d",
+        "file": "B_375x812.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "diff": {
+        "file": "diff_375x812.png",
+        "pixelDiffPct": 0.14,
+        "diffPixels": 415,
+        "totalPixels": 304500
+      }
+    },
+    {
+      "viewport": "390x844",
+      "route": "/",
+      "dataSource": "DEMO_DATA (local preview mode, identical)",
+      "capturedAtUtc": "2027-01-01T18:52:22.517Z",
+      "A": {
+        "sha": "e6760091538bb162c2eaf0adc9be462dcb6765a4",
+        "file": "A_390x844.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "B": {
+        "sha": "e7fcac657e5eb667247292fa60f4ce5ef6acc15d",
+        "file": "B_390x844.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "diff": {
+        "file": "diff_390x844.png",
+        "pixelDiffPct": 0.13,
+        "diffPixels": 429,
+        "totalPixels": 329160
+      }
+    },
+    {
+      "viewport": "768x1024",
+      "route": "/",
+      "dataSource": "DEMO_DATA (local preview mode, identical)",
+      "capturedAtUtc": "2027-01-01T18:52:27.526Z",
+      "A": {
+        "sha": "e6760091538bb162c2eaf0adc9be462dcb6765a4",
+        "file": "A_768x1024.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "B": {
+        "sha": "e7fcac657e5eb667247292fa60f4ce5ef6acc15d",
+        "file": "B_768x1024.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "diff": {
+        "file": "diff_768x1024.png",
+        "pixelDiffPct": 0.05,
+        "diffPixels": 408,
+        "totalPixels": 786432
+      }
+    },
+    {
+      "viewport": "1280x800",
+      "route": "/",
+      "dataSource": "DEMO_DATA (local preview mode, identical)",
+      "capturedAtUtc": "2027-01-01T18:52:34.476Z",
+      "A": {
+        "sha": "e6760091538bb162c2eaf0adc9be462dcb6765a4",
+        "file": "A_1280x800.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "B": {
+        "sha": "e7fcac657e5eb667247292fa60f4ce5ef6acc15d",
+        "file": "B_1280x800.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "diff": {
+        "file": "diff_1280x800.png",
+        "pixelDiffPct": 0.03,
+        "diffPixels": 350,
+        "totalPixels": 1024000
+      }
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/",
+      "dataSource": "DEMO_DATA (local preview mode, identical)",
+      "capturedAtUtc": "2027-01-01T18:52:40.539Z",
+      "A": {
+        "sha": "e6760091538bb162c2eaf0adc9be462dcb6765a4",
+        "file": "A_1440x900.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "B": {
+        "sha": "e7fcac657e5eb667247292fa60f4ce5ef6acc15d",
+        "file": "B_1440x900.png",
+        "dir": "rtl",
+        "overflow": false
+      },
+      "diff": {
+        "file": "diff_1440x900.png",
+        "pixelDiffPct": 0.03,
+        "diffPixels": 350,
+        "totalPixels": 1296000
+      }
+    }
+  ]
+}
