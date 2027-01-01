@@ -1,5 +1,6 @@
 package iq.jawharatalarab.data
 
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -28,9 +29,10 @@ interface ShopDataSource {
 }
 
 class ShopRepository(
-    private val allowDemoOrders: Boolean = !isReleaseBuild()
+    private val allowDemoOrders: Boolean = !isReleaseBuild(),
+    private val clientProvider: () -> SupabaseClient? = { SupabaseFactory.client }
 ) : ShopDataSource {
-    private val client get() = SupabaseFactory.client
+    private val client get() = clientProvider()
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun loadActiveBranch(): BranchDto? {

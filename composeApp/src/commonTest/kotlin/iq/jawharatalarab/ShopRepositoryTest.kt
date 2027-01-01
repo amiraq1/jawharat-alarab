@@ -13,7 +13,7 @@ class ShopRepositoryTest {
 
     @Test
     fun failsClosedWhenSupabaseUnconfiguredInReleaseOrNonDebugContext() = runTest {
-        val repo = ShopRepository()
+        val repo = ShopRepository(clientProvider = { null })
         val product = DemoCatalog.products.first()
         val variant = product.variants.first { it.stockQty > 0 }
         val req = PlaceOrderRequest(
@@ -37,7 +37,7 @@ class ShopRepositoryTest {
 
     @Test
     fun allowsDemoOrderOnlyWhenExplicitlyEnabledForDebug() = runTest {
-        val repo = ShopRepository(allowDemoOrders = true)
+        val repo = ShopRepository(allowDemoOrders = true, clientProvider = { null })
         val product = DemoCatalog.products.first()
         val variant = product.variants.first { it.stockQty > 0 }
         val req = PlaceOrderRequest(
