@@ -1,0 +1,53 @@
+﻿UTC_BEFORE: 2027-01-01T19:09:39Z
+=== git status --short --branch ===
+## audit/perf-evidence...origin/audit/perf-evidence
+=== git branch -avv ===
+  audit/order-integrity                                         e676009 [origin/audit/order-integrity] docs(audit): waive staging by owner decision and set Web to GO (Direct-to-Production)
+* audit/perf-evidence                                           01ebca3 [origin/audit/perf-evidence] docs(audit): add Gate 6 screenshots/diffs and Gate 5 10-run alternating A/B Lighthouse + traces
+  fix/ci-turnstile-test-injection                               9138c4b [origin/fix/ci-turnstile-test-injection] fix(test): inject Turnstile requirement into ShopViewModel for CI
+  main                                                          a16cbc8 [origin/main: behind 25] docs: record parallel DB concurrency test evidence and latest green CI run
+  perf/web-optimization                                         e7fcac6 [origin/perf/web-optimization] fix(web): detach generic Cache-Control before immutable rules in _headers
+  perf/web-optimization-followup                                f7ee658 [origin/perf/web-optimization-followup] perf(web): runtime optimizations, expanded Playwright perf tests, and full audit reports
+  remotes/origin/HEAD                                           -> origin/main
+  remotes/origin/audit/order-integrity                          e676009 docs(audit): waive staging by owner decision and set Web to GO (Direct-to-Production)
+  remotes/origin/audit/perf-evidence                            01ebca3 docs(audit): add Gate 6 screenshots/diffs and Gate 5 10-run alternating A/B Lighthouse + traces
+  remotes/origin/dependabot/github_actions/actions/checkout-7   081f799 build(deps): bump actions/checkout from 4 to 7
+  remotes/origin/dependabot/github_actions/actions/setup-java-6 8f2fe48 build(deps): bump actions/setup-java from 4 to 6
+  remotes/origin/dependabot/github_actions/gradle/actions-6     13954ae build(deps): bump gradle/actions from 4 to 6
+  remotes/origin/dependabot/gradle/kotlin-compose-58c0628adc    2174527 build(deps): bump the kotlin-compose group across 1 directory with 19 updates
+  remotes/origin/feat/server-price-guard                        788cd50 Add price guard tests, CI, and web expected-total check
+  remotes/origin/fix/checkout-price-recheck                     a801edb fix(app): re-check price, fee and stock before submit
+  remotes/origin/fix/ci-turnstile-test-injection                9138c4b fix(test): inject Turnstile requirement into ShopViewModel for CI
+  remotes/origin/main                                           1123568 Merge pull request #9 from amiraq1/audit/order-integrity
+  remotes/origin/perf/web-optimization                          e7fcac6 fix(web): detach generic Cache-Control before immutable rules in _headers
+  remotes/origin/perf/web-optimization-followup                 f7ee658 perf(web): runtime optimizations, expanded Playwright perf tests, and full audit reports
+  remotes/origin/web-v2.2                                       2533469 fix(web): sync v2.2 package from the final zip
+=== git ls-remote origin ===
+01ebca3c91c0a02cdb1b2bc98cbba83c2c3d06b6	refs/heads/audit/perf-evidence
+1123568b40881dda3628942766022f81180ed302	refs/heads/main
+e7fcac657e5eb667247292fa60f4ce5ef6acc15d	refs/heads/perf/web-optimization
+=== git log --oneline --decorate --graph -20 ===
+* 01ebca3 (HEAD -> audit/perf-evidence, origin/audit/perf-evidence) docs(audit): add Gate 6 screenshots/diffs and Gate 5 10-run alternating A/B Lighthouse + traces
+* 1d8c992 docs(audit): add PR #10 release gate validation report and evidence
+* e676009 (origin/audit/order-integrity, audit/order-integrity) docs(audit): waive staging by owner decision and set Web to GO (Direct-to-Production)
+* 8b10a07 docs(audit): split S1/S2 by Web vs Android and note fresh Turnstile token in S4
+* 727d232 docs(audit): record production baseline and tighten Stage 4 RELEASE_DECISION.md
+* 2e49419 docs(audit): add Stage 4 RELEASE_DECISION.md linked to PR #9 and ef47094
+* ef47094 docs(audit): record Stage 3 contract, compatibility matrix, pricing, and UX/perf evidence
+* 3785026 fix(web,ux): wrap header on narrow 320px large-text RTL viewports and add UX/perf test
+* 7369c8e feat(pricing): use available variant prices and sort out-of-stock last in app and web
+* 61b023d feat(order-contract): rotate request_id after PRICE_CHANGED and add REQUIRE_EXPECTED_TOTAL flag
+* c8e3db7 fix(ci): fix duplicate permissions block in supabase-ci.yml
+* 35ffa48 docs(audit): update STATUS.md for Stage 2 security findings and Stage 3 backlog
+* 253144f fix(edge,sec): resist x-forwarded-for spoofing and enforce payload/string limits
+* e2b7507 fix(ci,sec): isolate PR/test secrets, add least-privilege permissions, and verify RLS
+* 300783d fix(web,ci): remove settings panel, ignore ja_web_config, and add Playwright CI
+* 1f4b8c3 fix(test): inject SupabaseClient provider into ShopRepository to isolate unit tests
+* c43811c fix(db,ci): use built-in sha256() in 004 and install pgcrypto in extensions schema in CI
+* f2cacd6 docs(audit): update STATUS.md for Draft PR #9
+* 4c60e28 fix(edge,db): add atomic lease claim for Telegram notifications
+* f410083 fix(web): preserve request_id after attempted submit and handle REQUEST_ID_CONFLICT
+=== gh pr view 10 ===
+{"baseRefName":"audit/order-integrity","baseRefOid":"e6760091538bb162c2eaf0adc9be462dcb6765a4","headRefName":"perf/web-optimization","headRefOid":"e7fcac657e5eb667247292fa60f4ce5ef6acc15d","mergeable":"MERGEABLE","state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2027-01-01T18:07:53Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/amiraq1/jawharat-alarab/actions/runs/53178006289/job/164674986101","name":"web-playwright","startedAt":"2027-01-01T18:07:16Z","status":"COMPLETED","workflowName":"Web Storefront Playwright CI"}]}
+=== gh run view 53178006289 ===
+{"conclusion":"success","databaseId":53178006289,"headSha":"e7fcac657e5eb667247292fa60f4ce5ef6acc15d","jobs":[{"completedAt":"2027-01-01T18:07:53Z","conclusion":"success","databaseId":164674986101,"name":"web-playwright","startedAt":"2027-01-01T18:07:16Z","status":"completed","steps":[{"completedAt":"2027-01-01T18:07:18Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2027-01-01T18:07:17Z","status":"completed"},{"completedAt":"2027-01-01T18:07:18Z","conclusion":"success","name":"Checkout repository","number":2,"startedAt":"2027-01-01T18:07:18Z","status":"completed"},{"completedAt":"2027-01-01T18:07:19Z","conclusion":"success","name":"Set up Node.js","number":3,"startedAt":"2027-01-01T18:07:18Z","status":"completed"},{"completedAt":"2027-01-01T18:07:38Z","conclusion":"success","name":"Install Playwright dependencies","number":4,"startedAt":"2027-01-01T18:07:19Z","status":"completed"},{"completedAt":"2027-01-01T18:07:51Z","conclusion":"success","name":"Run mocked Playwright order-integrity & security tests","number":5,"startedAt":"2027-01-01T18:07:38Z","status":"completed"},{"completedAt":"2027-01-01T18:07:51Z","conclusion":"success","name":"Post Set up Node.js","number":9,"startedAt":"2027-01-01T18:07:51Z","status":"completed"},{"completedAt":"2027-01-01T18:07:51Z","conclusion":"success","name":"Post Checkout repository","number":10,"startedAt":"2027-01-01T18:07:51Z","status":"completed"},{"completedAt":"2027-01-01T18:07:51Z","conclusion":"success","name":"Complete job","number":11,"startedAt":"2027-01-01T18:07:51Z","status":"completed"}],"url":"https://github.com/amiraq1/jawharat-alarab/actions/runs/53178006289/job/164674986101"}],"status":"completed","url":"https://github.com/amiraq1/jawharat-alarab/actions/runs/53178006289"}

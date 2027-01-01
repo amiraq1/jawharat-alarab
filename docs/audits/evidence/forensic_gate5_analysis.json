@@ -1,0 +1,1583 @@
+{
+  "A": [
+    {
+      "run": "A-1",
+      "tbtMs": 1764,
+      "fcpMs": 4842,
+      "lcpMs": 4935,
+      "cls": 0.0877,
+      "benchmarkIndex": 472,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 4089,
+          "durationMs": 1713
+        },
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 6271,
+          "durationMs": 695
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1708,
+          "durationMs": 618
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1212,
+          "durationMs": 496
+        },
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3598,
+          "durationMs": 491
+        },
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 5802,
+          "durationMs": 469
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 986,
+          "durationMs": 223
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2627,
+          "durationMs": 207
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2374,
+          "durationMs": 203
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 822,
+          "durationMs": 164
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2834,
+          "durationMs": 89
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2577,
+          "durationMs": 50
+        }
+      ],
+      "workBreakdownMs": {
+        "scriptEvaluation": 3133,
+        "styleLayout": 3041,
+        "other": 961,
+        "paintCompositeRender": 147,
+        "parseHTML": 137,
+        "scriptParseCompile": 102,
+        "garbageCollection": 79
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 9,
+        "topTasks": [
+          {
+            "durMs": 428.3,
+            "scriptMs": 27.1,
+            "styleMs": 0,
+            "layoutMs": 0,
+            "paintMs": 0,
+            "parseHtmlMs": 10.2,
+            "urls": [
+              "https://cdn.tailwindcss.com/3.4.17"
+            ]
+          },
+          {
+            "durMs": 309.2,
+            "scriptMs": 0,
+            "styleMs": 55.2,
+            "layoutMs": 244.3,
+            "paintMs": 5.3,
+            "parseHtmlMs": 0,
+            "urls": []
+          },
+          {
+            "durMs": 247.8,
+            "scriptMs": 0,
+            "styleMs": 21,
+            "layoutMs": 210.5,
+            "paintMs": 9.1,
+            "parseHtmlMs": 0,
+            "urls": []
+          }
+        ],
+        "layoutShifts": [
+          {
+            "score": 0.1911,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  0,
+                  711,
+                  412,
+                  112
+                ],
+                "newRect": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "oldRect": [
+                  184,
+                  583,
+                  212,
+                  44
+                ],
+                "newRect": [
+                  184,
+                  627,
+                  212,
+                  44
+                ]
+              }
+            ]
+          },
+          {
+            "score": 0.0654,
+            "hadRecentInput": false,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  16,
+                  229,
+                  380,
+                  200
+                ],
+                "newRect": [
+                  16,
+                  211,
+                  380,
+                  236
+                ]
+              },
+              {
+                "oldRect": [
+                  44,
+                  135,
+                  339,
+                  21
+                ],
+                "newRect": [
+                  44,
+                  131,
+                  339,
+                  30
+                ]
+              },
+              {
+                "oldRect": [
+                  36,
+                  8,
+                  344,
+                  23
+                ],
+                "newRect": [
+                  30,
+                  4,
+                  350,
+                  23
+                ]
+              },
+              {
+                "oldRect": [
+                  135,
+                  564,
+                  84,
+                  44
+                ],
+                "newRect": [
+                  81,
+                  564,
+                  111,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  198,
+                  32,
+                  198,
+                  23
+                ],
+                "newRect": [
+                  199,
+                  28,
+                  198,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "score": 0.0223,
+            "hadRecentInput": false,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "A-2",
+      "tbtMs": 698,
+      "fcpMs": 3972,
+      "lcpMs": 3972,
+      "cls": 0,
+      "benchmarkIndex": 697,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3673,
+          "durationMs": 1177
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1188,
+          "durationMs": 615
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 834,
+          "durationMs": 233
+        },
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3458,
+          "durationMs": 215
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1843,
+          "durationMs": 169
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 1067,
+          "durationMs": 120
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2012,
+          "durationMs": 88
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 776,
+          "durationMs": 58
+        }
+      ],
+      "workBreakdownMs": {
+        "styleLayout": 1649,
+        "scriptEvaluation": 1309,
+        "other": 764,
+        "paintCompositeRender": 97,
+        "scriptParseCompile": 60,
+        "parseHTML": 43,
+        "garbageCollection": 35
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 5,
+        "topTasks": [
+          {
+            "durMs": 307.5,
+            "scriptMs": 0,
+            "styleMs": 53.3,
+            "layoutMs": 238,
+            "paintMs": 6.4,
+            "parseHtmlMs": 0,
+            "urls": []
+          },
+          {
+            "durMs": 294.3,
+            "scriptMs": 67.4,
+            "styleMs": 0,
+            "layoutMs": 0,
+            "paintMs": 0,
+            "parseHtmlMs": 294.5,
+            "urls": [
+              "https://cdn.tailwindcss.com/3.4.17",
+              "/"
+            ]
+          },
+          {
+            "durMs": 84.5,
+            "scriptMs": 0,
+            "styleMs": 3.2,
+            "layoutMs": 74.6,
+            "paintMs": 3.8,
+            "parseHtmlMs": 0,
+            "urls": []
+          }
+        ],
+        "layoutShifts": [
+          {
+            "score": 0.0654,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  16,
+                  229,
+                  380,
+                  200
+                ],
+                "newRect": [
+                  16,
+                  211,
+                  380,
+                  236
+                ]
+              },
+              {
+                "oldRect": [
+                  44,
+                  135,
+                  339,
+                  21
+                ],
+                "newRect": [
+                  44,
+                  131,
+                  339,
+                  30
+                ]
+              },
+              {
+                "oldRect": [
+                  36,
+                  8,
+                  344,
+                  23
+                ],
+                "newRect": [
+                  30,
+                  4,
+                  350,
+                  23
+                ]
+              },
+              {
+                "oldRect": [
+                  135,
+                  564,
+                  84,
+                  44
+                ],
+                "newRect": [
+                  81,
+                  564,
+                  111,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  198,
+                  32,
+                  198,
+                  23
+                ],
+                "newRect": [
+                  199,
+                  28,
+                  198,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "score": 0.0223,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "A-3",
+      "tbtMs": 780,
+      "fcpMs": 3919,
+      "lcpMs": 3919,
+      "cls": 0.0223,
+      "benchmarkIndex": 894,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3792,
+          "durationMs": 1098
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1233,
+          "durationMs": 467
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 841,
+          "durationMs": 295
+        },
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3579,
+          "durationMs": 213
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1700,
+          "durationMs": 105
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 1136,
+          "durationMs": 96
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 767,
+          "durationMs": 74
+        }
+      ],
+      "workBreakdownMs": {
+        "scriptEvaluation": 1238,
+        "styleLayout": 1175,
+        "other": 697,
+        "scriptParseCompile": 58,
+        "paintCompositeRender": 57,
+        "parseHTML": 34,
+        "garbageCollection": 28
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 5,
+        "topTasks": [
+          {
+            "durMs": 274.5,
+            "scriptMs": 57.1,
+            "styleMs": 0,
+            "layoutMs": 0,
+            "paintMs": 0,
+            "parseHtmlMs": 274.5,
+            "urls": [
+              "https://cdn.tailwindcss.com/3.4.17",
+              "/"
+            ]
+          },
+          {
+            "durMs": 233.4,
+            "scriptMs": 0,
+            "styleMs": 48,
+            "layoutMs": 177.3,
+            "paintMs": 3.5,
+            "parseHtmlMs": 0,
+            "urls": []
+          },
+          {
+            "durMs": 73.7,
+            "scriptMs": 0,
+            "styleMs": 0,
+            "layoutMs": 0,
+            "paintMs": 0,
+            "parseHtmlMs": 0,
+            "urls": []
+          }
+        ],
+        "layoutShifts": [
+          {
+            "score": 0.0654,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  16,
+                  229,
+                  380,
+                  200
+                ],
+                "newRect": [
+                  16,
+                  211,
+                  380,
+                  236
+                ]
+              },
+              {
+                "oldRect": [
+                  44,
+                  135,
+                  339,
+                  21
+                ],
+                "newRect": [
+                  44,
+                  131,
+                  339,
+                  30
+                ]
+              },
+              {
+                "oldRect": [
+                  36,
+                  8,
+                  344,
+                  23
+                ],
+                "newRect": [
+                  30,
+                  4,
+                  350,
+                  23
+                ]
+              },
+              {
+                "oldRect": [
+                  135,
+                  564,
+                  84,
+                  44
+                ],
+                "newRect": [
+                  81,
+                  564,
+                  111,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  198,
+                  32,
+                  198,
+                  23
+                ],
+                "newRect": [
+                  199,
+                  28,
+                  198,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "score": 0.0223,
+            "hadRecentInput": false,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "A-4",
+      "tbtMs": 557,
+      "fcpMs": 3685,
+      "lcpMs": 3685,
+      "cls": 0,
+      "benchmarkIndex": 1512,
+      "runWarnings": [],
+      "longTasks": [
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3562,
+          "durationMs": 932
+        },
+        {
+          "url": "/",
+          "startTimeMs": 833,
+          "durationMs": 385
+        },
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3373,
+          "durationMs": 189
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1260,
+          "durationMs": 88
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 757,
+          "durationMs": 75
+        }
+      ],
+      "workBreakdownMs": {
+        "scriptEvaluation": 1047,
+        "styleLayout": 989,
+        "other": 300,
+        "scriptParseCompile": 54,
+        "paintCompositeRender": 52,
+        "garbageCollection": 32,
+        "parseHTML": 31
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 0,
+        "topTasks": [],
+        "layoutShifts": [
+          {
+            "score": 0.0021,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  123,
+                  284,
+                  252,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  277,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  44,
+                  135,
+                  339,
+                  21
+                ],
+                "newRect": [
+                  44,
+                  131,
+                  339,
+                  30
+                ]
+              },
+              {
+                "oldRect": [
+                  36,
+                  8,
+                  344,
+                  23
+                ],
+                "newRect": [
+                  42,
+                  4,
+                  338,
+                  23
+                ]
+              },
+              {
+                "oldRect": [
+                  16,
+                  255,
+                  380,
+                  20
+                ],
+                "newRect": [
+                  16,
+                  253,
+                  380,
+                  20
+                ]
+              },
+              {
+                "oldRect": [
+                  198,
+                  32,
+                  198,
+                  23
+                ],
+                "newRect": [
+                  202,
+                  28,
+                  194,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "score": 0.036,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  16,
+                  229,
+                  380,
+                  200
+                ],
+                "newRect": [
+                  16,
+                  211,
+                  380,
+                  236
+                ]
+              },
+              {
+                "oldRect": [
+                  136,
+                  564,
+                  83,
+                  44
+                ],
+                "newRect": [
+                  82,
+                  564,
+                  110,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  227,
+                  564,
+                  54,
+                  44
+                ],
+                "newRect": [
+                  200,
+                  564,
+                  66,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  289,
+                  564,
+                  55,
+                  44
+                ],
+                "newRect": [
+                  274,
+                  564,
+                  60,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  323,
+                  702,
+                  60,
+                  20
+                ],
+                "newRect": [
+                  318,
+                  702,
+                  65,
+                  20
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "A-5",
+      "tbtMs": 598,
+      "fcpMs": 5372,
+      "lcpMs": 5372,
+      "cls": 0,
+      "benchmarkIndex": 530,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3862,
+          "durationMs": 2269
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1010,
+          "durationMs": 1268
+        },
+        {
+          "url": "https://cdn.tailwindcss.com/3.4.17",
+          "startTimeMs": 3499,
+          "durationMs": 363
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2465,
+          "durationMs": 249
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2322,
+          "durationMs": 143
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 892,
+          "durationMs": 116
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 781,
+          "durationMs": 111
+        }
+      ],
+      "workBreakdownMs": {
+        "styleLayout": 3191,
+        "scriptEvaluation": 2457,
+        "other": 625,
+        "paintCompositeRender": 145,
+        "scriptParseCompile": 95,
+        "garbageCollection": 91,
+        "parseHTML": 61
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 0,
+        "topTasks": [],
+        "layoutShifts": [
+          {
+            "score": 0.0021,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  123,
+                  284,
+                  252,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  277,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  44,
+                  135,
+                  339,
+                  21
+                ],
+                "newRect": [
+                  44,
+                  131,
+                  339,
+                  30
+                ]
+              },
+              {
+                "oldRect": [
+                  36,
+                  8,
+                  344,
+                  23
+                ],
+                "newRect": [
+                  42,
+                  4,
+                  338,
+                  23
+                ]
+              },
+              {
+                "oldRect": [
+                  16,
+                  255,
+                  380,
+                  20
+                ],
+                "newRect": [
+                  16,
+                  253,
+                  380,
+                  20
+                ]
+              },
+              {
+                "oldRect": [
+                  198,
+                  32,
+                  198,
+                  23
+                ],
+                "newRect": [
+                  202,
+                  28,
+                  194,
+                  23
+                ]
+              }
+            ]
+          },
+          {
+            "score": 0.036,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  16,
+                  229,
+                  380,
+                  200
+                ],
+                "newRect": [
+                  16,
+                  211,
+                  380,
+                  236
+                ]
+              },
+              {
+                "oldRect": [
+                  136,
+                  564,
+                  83,
+                  44
+                ],
+                "newRect": [
+                  82,
+                  564,
+                  110,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  227,
+                  564,
+                  54,
+                  44
+                ],
+                "newRect": [
+                  200,
+                  564,
+                  66,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  289,
+                  564,
+                  55,
+                  44
+                ],
+                "newRect": [
+                  274,
+                  564,
+                  60,
+                  44
+                ]
+              },
+              {
+                "oldRect": [
+                  323,
+                  702,
+                  60,
+                  20
+                ],
+                "newRect": [
+                  318,
+                  702,
+                  65,
+                  20
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "B": [
+    {
+      "run": "B-1",
+      "tbtMs": 521,
+      "fcpMs": 1076,
+      "lcpMs": 1826,
+      "cls": 0,
+      "benchmarkIndex": 566,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "/",
+          "startTimeMs": 1047,
+          "durationMs": 575
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 828,
+          "durationMs": 115
+        },
+        {
+          "url": "/",
+          "startTimeMs": 944,
+          "durationMs": 103
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1651,
+          "durationMs": 99
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 767,
+          "durationMs": 61
+        }
+      ],
+      "workBreakdownMs": {
+        "styleLayout": 1316,
+        "other": 453,
+        "scriptEvaluation": 100,
+        "paintCompositeRender": 55,
+        "parseHTML": 47,
+        "scriptParseCompile": 30
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 0,
+        "topTasks": [],
+        "layoutShifts": [
+          {
+            "score": 0.0223,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "B-2",
+      "tbtMs": 439,
+      "fcpMs": 1068,
+      "lcpMs": 1818,
+      "cls": 0.0223,
+      "benchmarkIndex": 728,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "/",
+          "startTimeMs": 1157,
+          "durationMs": 438
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 807,
+          "durationMs": 169
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 976,
+          "durationMs": 90
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1067,
+          "durationMs": 90
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1618,
+          "durationMs": 75
+        }
+      ],
+      "workBreakdownMs": {
+        "styleLayout": 1005,
+        "other": 511,
+        "scriptEvaluation": 87,
+        "parseHTML": 45,
+        "paintCompositeRender": 42,
+        "scriptParseCompile": 26
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 1,
+        "topTasks": [
+          {
+            "durMs": 218.9,
+            "scriptMs": 0,
+            "styleMs": 34.7,
+            "layoutMs": 179.4,
+            "paintMs": 0,
+            "parseHtmlMs": 0,
+            "urls": []
+          }
+        ],
+        "layoutShifts": [
+          {
+            "score": 0.0223,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "B-3",
+      "tbtMs": 862,
+      "fcpMs": 1080,
+      "lcpMs": 1830,
+      "cls": 0,
+      "benchmarkIndex": 858,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "/",
+          "startTimeMs": 1522,
+          "durationMs": 616
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 863,
+          "durationMs": 341
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1376,
+          "durationMs": 146
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 1204,
+          "durationMs": 126
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2205,
+          "durationMs": 109
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 772,
+          "durationMs": 91
+        },
+        {
+          "url": "/",
+          "startTimeMs": 2138,
+          "durationMs": 67
+        }
+      ],
+      "workBreakdownMs": {
+        "styleLayout": 1413,
+        "other": 858,
+        "scriptEvaluation": 134,
+        "paintCompositeRender": 117,
+        "parseHTML": 57,
+        "scriptParseCompile": 29
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 0,
+        "topTasks": [],
+        "layoutShifts": [
+          {
+            "score": 0.0223,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "B-4",
+      "tbtMs": 500,
+      "fcpMs": 1066,
+      "lcpMs": 1816,
+      "cls": 0.0223,
+      "benchmarkIndex": 789,
+      "runWarnings": [
+        "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+      ],
+      "longTasks": [
+        {
+          "url": "/",
+          "startTimeMs": 1190,
+          "durationMs": 498
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 811,
+          "durationMs": 198
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 1009,
+          "durationMs": 95
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1105,
+          "durationMs": 85
+        },
+        {
+          "url": "/",
+          "startTimeMs": 1717,
+          "durationMs": 83
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 761,
+          "durationMs": 50
+        }
+      ],
+      "workBreakdownMs": {
+        "styleLayout": 1129,
+        "other": 583,
+        "scriptEvaluation": 93,
+        "paintCompositeRender": 58,
+        "parseHTML": 42,
+        "scriptParseCompile": 25
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 0,
+        "topTasks": [],
+        "layoutShifts": [
+          {
+            "score": 0.0223,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": "B-5",
+      "tbtMs": 80,
+      "fcpMs": 1065,
+      "lcpMs": 1815,
+      "cls": 0.0223,
+      "benchmarkIndex": 1436,
+      "runWarnings": [],
+      "longTasks": [
+        {
+          "url": "/",
+          "startTimeMs": 931,
+          "durationMs": 265
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 758,
+          "durationMs": 65
+        },
+        {
+          "url": "Unattributable",
+          "startTimeMs": 823,
+          "durationMs": 57
+        },
+        {
+          "url": "/",
+          "startTimeMs": 881,
+          "durationMs": 50
+        }
+      ],
+      "workBreakdownMs": {
+        "styleLayout": 606,
+        "other": 286,
+        "scriptEvaluation": 45,
+        "parseHTML": 36,
+        "paintCompositeRender": 28,
+        "scriptParseCompile": 14
+      },
+      "clsElements": [],
+      "trace": {
+        "runTasksCountOver50ms": 0,
+        "topTasks": [],
+        "layoutShifts": [
+          {
+            "score": 0.0223,
+            "hadRecentInput": true,
+            "impactedNodes": [
+              {
+                "oldRect": [
+                  165,
+                  295,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  259,
+                  234,
+                  82
+                ]
+              },
+              {
+                "oldRect": [
+                  165,
+                  331,
+                  210,
+                  82
+                ],
+                "newRect": [
+                  141,
+                  295,
+                  234,
+                  82
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "variability": {
+    "A_tbt": {
+      "median": 698,
+      "min": 557,
+      "max": 1764,
+      "mad": 100
+    },
+    "B_tbt": {
+      "median": 500,
+      "min": 80,
+      "max": 862,
+      "mad": 61
+    },
+    "A_benchmarkIndex": {
+      "median": 697,
+      "min": 472,
+      "max": 1512,
+      "mad": 197
+    },
+    "B_benchmarkIndex": {
+      "median": 789,
+      "min": 566,
+      "max": 1436,
+      "mad": 69
+    }
+  }
+}
