@@ -1,5 +1,6 @@
 package iq.jawharatalarab.data
 
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -10,6 +11,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import iq.jawharatalarab.core.config.AppConfig
 import iq.jawharatalarab.core.network.SupabaseFactory
+import iq.jawharatalarab.core.platform.isReleaseBuild
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -26,8 +28,11 @@ interface ShopDataSource {
     suspend fun refreshOrderStatus(orderCode: String, trackingToken: String): Result<String?>
 }
 
-class ShopRepository : ShopDataSource {
-    private val client get() = SupabaseFactory.client
+class ShopRepository(
+    private val allowDemoOrders: Boolean = !isReleaseBuild(),
+    private val clientProvider: () -> SupabaseClient? = { SupabaseFactory.client }
+) : ShopDataSource {
+    private val client get() = clientProvider()
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun loadActiveBranch(): BranchDto? {
@@ -88,6 +93,9 @@ class ShopRepository : ShopDataSource {
     override suspend fun placeOrder(request: PlaceOrderRequest): PlaceOrderResponse {
         val sb = client
         if (sb == null) {
+            if (!allowDemoOrders) {
+                throw IllegalStateException("STORE_NOT_CONFIGURED")
+            }
             val subtotal = request.items.sumOf { item ->
                 val product = DemoCatalog.products.firstOrNull { p -> p.variants.any { it.id == item.variantId } }
                 val variant = product?.variants?.firstOrNull { it.id == item.variantId }
@@ -119,10 +127,20 @@ class ShopRepository : ShopDataSource {
         )
         if (!response.status.isSuccess()) {
             val raw = runCatching { response.bodyAsText() }.getOrDefault("")
-            val errCode = runCatching {
-                json.decodeFromString<JsonObject>(raw)["error"]?.jsonPrimitive?.content
-            }.getOrNull() ?: "ORDER_REJECTED"
-            throw IllegalStateException(errCode)
+            val errObj = runCatching { json.decodeFromString<JsonObject>(raw) }.getOrNull()
+            val errCode = errObj?.get("error")?.jsonPrimitive?.content ?: "ORDER_REJECTED"
+            val formatted = when (errCode) {
+                "PRICE_CHANGED" -> {
+                    val actual = errObj?.get("actual_total_iqd")?.jsonPrimitive?.content
+                    if (actual != null) "PRICE_CHANGED:$actual" else errCode
+                }
+                "REQUEST_ID_CONFLICT" -> {
+                    val existingCode = errObj?.get("existing_order_code")?.jsonPrimitive?.content
+                    if (existingCode != null) "REQUEST_ID_CONFLICT:$existingCode" else errCode
+                }
+                else -> errCode
+            }
+            throw IllegalStateException(formatted)
         }
         return response.body()
     }

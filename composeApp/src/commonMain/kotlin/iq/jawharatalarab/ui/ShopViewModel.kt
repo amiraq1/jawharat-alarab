@@ -41,11 +41,29 @@ data class ShopUiState(
     val snackbarMessage: String? = null
 )
 
+private data class CartReconcile(
+    val cart: List<CartItem>,
+    val availabilityChanged: Boolean,
+    val priceChanged: Boolean
+) {
+    val changed: Boolean get() = availabilityChanged || priceChanged
+
+    fun messageAr(includeFee: Boolean): String = when {
+        availabilityChanged && (priceChanged || includeFee) ->
+            "تغيّر السعر والتوفر في السلة. راجع المجموع الجديد ثم أكّد الطلب من جديد."
+        availabilityChanged ->
+            "تغيّر التوفر في السلة وحدّثنا الكميات. راجع المجموع ثم أكّد الطلب من جديد."
+        else ->
+            "تغيّر السعر أو رسوم التوصيل. راجع المجموع الجديد ثم أكّد الطلب من جديد."
+    }
+}
+
 class ShopViewModel(
     private val repository: ShopDataSource = ShopRepository(),
     private val localStore: LocalStore = LocalStore(),
     dispatcher: CoroutineDispatcher = Dispatchers.Main,
-    autoLoad: Boolean = true
+    autoLoad: Boolean = true,
+    private val requireTurnstile: Boolean = AppConfig.isTurnstileConfigured
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val _state: MutableStateFlow<ShopUiState>
@@ -54,15 +72,67 @@ class ShopViewModel(
     init {
         val mode = if (AppConfig.isSupabaseConfigured) "supabase" else "demo"
         localStore.ensureDataMode(mode)
+        val initialReqId = localStore.loadPendingRequestId()?.takeIf { it.isNotBlank() }
+            ?: generateRequestId().also { localStore.savePendingRequestId(it) }
         _state = MutableStateFlow(
             ShopUiState(
                 cart = localStore.loadCart(),
                 favorites = localStore.loadFavorites(),
-                savedOrders = localStore.loadSavedOrders()
+                savedOrders = localStore.loadSavedOrders(),
+                pendingRequestId = initialReqId
             )
         )
         state = _state.asStateFlow()
         if (autoLoad) loadInitialData()
+    }
+
+    private fun nextPendingRequestIdIfSafe(currentId: String): String {
+        if (localStore.loadHasAttemptedSubmit()) return currentId
+        return generateRequestId().also { localStore.savePendingRequestId(it) }
+    }
+
+    private fun rotatePendingRequestIdAfterResolution(): String {
+        localStore.saveHasAttemptedSubmit(false)
+        return generateRequestId().also { localStore.savePendingRequestId(it) }
+    }
+
+    private fun reconcileCart(cart: List<CartItem>, products: List<ProductDto>): CartReconcile {
+        var availabilityChanged = false
+        var priceChanged = false
+        val updated = cart.mapNotNull { item ->
+            val match = products.firstNotNullOfOrNull { p ->
+                p.variants.firstOrNull { it.id == item.variantId }?.let { v -> p to v }
+            }
+            if (match == null || match.second.stockQty <= 0) {
+                availabilityChanged = true
+                return@mapNotNull null
+            }
+            val (product, variant) = match
+            val freshPrice = variant.priceOverrideIqd ?: product.basePriceIqd
+            val freshName = product.nameAr
+            val freshMax = variant.stockQty
+            val freshQty = item.qty.coerceAtMost(minOf(freshMax, 20))
+            if (freshQty != item.qty) availabilityChanged = true
+            if (freshPrice != item.unitPriceIqd) priceChanged = true
+            item.copy(
+                productNameAr = freshName,
+                unitPriceIqd = freshPrice,
+                maxStock = freshMax,
+                qty = freshQty
+            )
+        }
+        return CartReconcile(updated, availabilityChanged, priceChanged)
+    }
+
+    private fun cartSubtotal(cart: List<CartItem>): Int = cart.sumOf { it.unitPriceIqd * it.qty }
+
+    private fun deliveryFee(
+        areas: List<DeliveryAreaDto>,
+        fulfillment: String,
+        areaId: String?
+    ): Int {
+        if (fulfillment != "delivery") return 0
+        return areas.firstOrNull { it.id == areaId }?.feeIqd ?: 0
     }
 
     fun dispose() {
@@ -93,13 +163,20 @@ class ShopViewModel(
                 val cats = catsJob.await()
                 val prods = prodsJob.await()
                 val areas = areasJob.await()
-                _state.update {
-                    it.copy(
+                _state.update { cur ->
+                    val reconciled = reconcileCart(cur.cart, prods)
+                    if (reconciled.changed) localStore.saveCart(reconciled.cart)
+                    cur.copy(
                         isLoading = false,
                         activeBranch = branch,
                         categories = cats,
                         products = prods,
-                        deliveryAreas = areas
+                        deliveryAreas = areas,
+                        cart = reconciled.cart,
+                        pendingRequestId = if (reconciled.changed) nextPendingRequestIdIfSafe(cur.pendingRequestId) else cur.pendingRequestId,
+                        snackbarMessage = if (reconciled.changed) {
+                            reconciled.messageAr(includeFee = false)
+                        } else cur.snackbarMessage
                     )
                 }
             }.onFailure {
@@ -174,7 +251,7 @@ class ShopViewModel(
             localStore.saveCart(updated)
             cur.copy(
                 cart = updated,
-                pendingRequestId = generateRequestId(),
+                pendingRequestId = nextPendingRequestIdIfSafe(cur.pendingRequestId),
                 snackbarMessage = "تمت الإضافة إلى السلة"
             )
         }
@@ -191,7 +268,7 @@ class ShopViewModel(
                 }
             }
             localStore.saveCart(updated)
-            cur.copy(cart = updated, pendingRequestId = generateRequestId())
+            cur.copy(cart = updated, pendingRequestId = nextPendingRequestIdIfSafe(cur.pendingRequestId))
         }
     }
 
@@ -260,25 +337,74 @@ class ShopViewModel(
             _state.update { it.copy(snackbarMessage = "يرجى كتابة أقرب نقطة دالة للتوصيل") }
             return
         }
-        if (AppConfig.isTurnstileConfigured && turnstileToken.isBlank()) {
+        if (requireTurnstile && turnstileToken.isBlank()) {
             _state.update { it.copy(snackbarMessage = "يرجى إكمال التحقق الأمني أولاً") }
             return
         }
 
-        val request = PlaceOrderRequest(
-            requestId = cur.pendingRequestId,
-            turnstileToken = turnstileToken,
-            branchSlug = AppConfig.BRANCH_SLUG,
-            customerName = customerName.trim(),
-            customerPhone = IqdFormatter.normalizeIraqiPhone(customerPhone),
-            fulfillment = fulfillment,
-            deliveryAreaId = if (fulfillment == "delivery") deliveryAreaId else null,
-            addressNote = addressNote.trim(),
-            items = cur.cart.map { OrderItemPayload(it.variantId, it.qty) }
-        )
-
         scope.launch {
             _state.update { it.copy(isSubmittingOrder = true) }
+
+            val preflight = runCatching {
+                val branch = _state.value.activeBranch ?: repository.loadActiveBranch()
+                    ?: throw IllegalStateException("BRANCH_NOT_FOUND")
+                val products = repository.loadProducts(branch.id)
+                val areas = repository.loadDeliveryAreas(branch.id)
+                Triple(branch, products, areas)
+            }
+            if (preflight.isFailure) {
+                _state.update {
+                    it.copy(
+                        isSubmittingOrder = false,
+                        turnstileResetNonce = it.turnstileResetNonce + 1,
+                        snackbarMessage = "تعذّر التحقق من الأسعار والمخزون، تحقق من الاتصال وأعد المحاولة"
+                    )
+                }
+                return@launch
+            }
+            val (branch, freshProducts, freshAreas) = preflight.getOrThrow()
+            val latest = _state.value
+            val reconciled = reconcileCart(latest.cart, freshProducts)
+            val oldFee = deliveryFee(latest.deliveryAreas, fulfillment, deliveryAreaId)
+            val newFee = deliveryFee(freshAreas, fulfillment, deliveryAreaId)
+            val feeChanged = oldFee != newFee
+
+            if (reconciled.changed || feeChanged) {
+                if (reconciled.changed) localStore.saveCart(reconciled.cart)
+                _state.update {
+                    it.copy(
+                        isSubmittingOrder = false,
+                        activeBranch = branch,
+                        products = freshProducts,
+                        deliveryAreas = freshAreas,
+                        cart = reconciled.cart,
+                        pendingRequestId = if (reconciled.changed) nextPendingRequestIdIfSafe(it.pendingRequestId) else it.pendingRequestId,
+                        turnstileResetNonce = it.turnstileResetNonce + 1,
+                        snackbarMessage = reconciled.messageAr(includeFee = feeChanged)
+                    )
+                }
+                return@launch
+            }
+
+            val expectedTotal = cartSubtotal(reconciled.cart) + newFee
+            val request = PlaceOrderRequest(
+                requestId = latest.pendingRequestId,
+                turnstileToken = turnstileToken,
+                branchSlug = AppConfig.BRANCH_SLUG,
+                customerName = customerName.trim(),
+                customerPhone = IqdFormatter.normalizeIraqiPhone(customerPhone),
+                fulfillment = fulfillment,
+                deliveryAreaId = if (fulfillment == "delivery") deliveryAreaId else null,
+                addressNote = addressNote.trim(),
+                items = reconciled.cart.map { OrderItemPayload(it.variantId, it.qty) },
+                expectedTotalIqd = expectedTotal
+            )
+
+            _state.update {
+                it.copy(activeBranch = branch, products = freshProducts, deliveryAreas = freshAreas)
+            }
+            localStore.saveHasAttemptedSubmit(true)
+
             runCatching {
                 repository.placeOrder(request)
             }.onSuccess { res ->
@@ -288,11 +414,12 @@ class ShopViewModel(
                     totalIqd = res.totalIqd,
                     status = res.status,
                     branchWhatsapp = res.branchWhatsapp,
-                    notificationText = res.notificationText
+                    notificationText = res.notificationText.orEmpty()
                 )
                 val updatedOrders = listOf(saved) + _state.value.savedOrders
                 localStore.saveOrders(updatedOrders)
                 localStore.saveCart(emptyList())
+                val nextReqId = rotatePendingRequestIdAfterResolution()
                 _state.update {
                     it.copy(
                         isSubmittingOrder = false,
@@ -300,20 +427,76 @@ class ShopViewModel(
                         savedOrders = updatedOrders,
                         inCheckout = false,
                         activeTab = AppTab.ORDERS,
-                        pendingRequestId = generateRequestId(),
+                        pendingRequestId = nextReqId,
                         turnstileResetNonce = it.turnstileResetNonce + 1,
                         snackbarMessage = "تم تأكيد الطلب #${res.orderCode}"
                     )
                 }
             }.onFailure { err ->
-                _state.update {
-                    it.copy(
-                        isSubmittingOrder = false,
-                        turnstileResetNonce = it.turnstileResetNonce + 1,
-                        snackbarMessage = IqdFormatter.errorMessageAr(err.message)
-                    )
+                val rawErr = err.message.orEmpty()
+                if (rawErr.startsWith("PRICE_CHANGED")) {
+                    val nextReqId = rotatePendingRequestIdAfterResolution()
+                    runCatching {
+                        val prods = repository.loadProducts(branch.id)
+                        val areas = repository.loadDeliveryAreas(branch.id)
+                        prods to areas
+                    }.onSuccess { (prods, areas) ->
+                        _state.update { cur ->
+                            val rec = reconcileCart(cur.cart, prods)
+                            localStore.saveCart(rec.cart)
+                            cur.copy(
+                                isSubmittingOrder = false,
+                                products = prods,
+                                deliveryAreas = areas,
+                                cart = rec.cart,
+                                pendingRequestId = nextReqId,
+                                turnstileResetNonce = cur.turnstileResetNonce + 1,
+                                snackbarMessage = IqdFormatter.errorMessageAr(rawErr)
+                            )
+                        }
+                    }.onFailure {
+                        _state.update {
+                            it.copy(
+                                isSubmittingOrder = false,
+                                pendingRequestId = nextReqId,
+                                turnstileResetNonce = it.turnstileResetNonce + 1,
+                                snackbarMessage = IqdFormatter.errorMessageAr(rawErr)
+                            )
+                        }
+                    }
+                } else if (rawErr.startsWith("REQUEST_ID_CONFLICT")) {
+                    val nextReqId = rotatePendingRequestIdAfterResolution()
+                    _state.update {
+                        it.copy(
+                            isSubmittingOrder = false,
+                            pendingRequestId = nextReqId,
+                            turnstileResetNonce = it.turnstileResetNonce + 1,
+                            snackbarMessage = IqdFormatter.errorMessageAr(rawErr)
+                        )
+                    }
+                } else {
+                    if (isDefinitivePreCommitRejection(rawErr)) {
+                        localStore.saveHasAttemptedSubmit(false)
+                    }
+                    _state.update {
+                        it.copy(
+                            isSubmittingOrder = false,
+                            turnstileResetNonce = it.turnstileResetNonce + 1,
+                            snackbarMessage = IqdFormatter.errorMessageAr(rawErr)
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private fun isDefinitivePreCommitRejection(code: String): Boolean {
+        val prefixes = listOf(
+            "OUT_OF_STOCK", "INVALID_PHONE", "INVALID_CUSTOMER_NAME", "ADDRESS_REQUIRED",
+            "VARIANT_NOT_FOUND", "INVALID_DELIVERY_AREA", "MAX_QTY_EXCEEDED",
+            "CAPTCHA_REQUIRED", "CAPTCHA_FAILED", "CAPTCHA_MISCONFIGURED",
+            "RATE_LIMITED", "BRANCH_NOT_FOUND", "CART_EMPTY", "STORE_NOT_CONFIGURED"
+        )
+        return prefixes.any { code.contains(it) }
     }
 }

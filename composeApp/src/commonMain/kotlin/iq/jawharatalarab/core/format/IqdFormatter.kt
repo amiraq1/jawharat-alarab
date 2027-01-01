@@ -50,6 +50,13 @@ object IqdFormatter {
     fun errorMessageAr(codeOrRaw: String?): String {
         val code = codeOrRaw.orEmpty()
         return when {
+            code.contains("PRICE_CHANGED") -> "تغيّر السعر أو رسوم التوصيل. راجع المجموع الجديد ثم أكّد الطلب من جديد."
+            code.startsWith("REQUEST_ID_CONFLICT:") -> {
+                val existingCode = code.removePrefix("REQUEST_ID_CONFLICT:").trim()
+                "تم تسجيل طلبك السابق #$existingCode قبل التعديل. اضغط تأكيد مجدداً لإنشاء طلب جديد بالتعديلات الحالية."
+            }
+            code.contains("REQUEST_ID_CONFLICT") -> "تم تسجيل طلبك السابق قبل التعديل. اضغط تأكيد مجدداً لإنشاء طلب جديد."
+            code.contains("STORE_NOT_CONFIGURED") -> "التطبيق غير مهيأ للاتصال بالمتجر، يرجى تحديث التطبيق"
             code.contains("OUT_OF_STOCK") -> "عذراً، الكمية المطلوبة غير متوفرة حالياً في المخزون"
             code.contains("INVALID_PHONE") -> "يرجى إدخال رقم هاتف عراقي صحيح يبدأ بـ 07"
             code.contains("ADDRESS_REQUIRED") -> "يرجى كتابة أقرب نقطة دالة للتوصيل"

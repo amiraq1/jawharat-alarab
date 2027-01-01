@@ -2,6 +2,7 @@ package iq.jawharatalarab.core.platform
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import java.util.UUID
 
@@ -23,4 +24,9 @@ actual fun openExternalUrl(url: String) {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     runCatching { context.startActivity(intent) }
+}
+
+actual fun isReleaseBuild(): Boolean {
+    val context = AndroidContextHolder.get() ?: return true
+    return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0
 }
