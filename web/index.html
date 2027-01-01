@@ -133,7 +133,7 @@
 
     <!-- Compact Mobile-First Hero Banner -->
     <section id="heroSection" class="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#12161E] text-white shadow-md">
-      <img src="assets/hero.webp" alt="تشكيلة مول جوهرة العرب للملابس" width="1200" height="675" decoding="async" fetchpriority="high"
+      <img src="assets/hero.webp" srcset="assets/hero-640.webp 640w, assets/hero-960.webp 960w, assets/hero.webp 1200w" sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 2rem), 1120px" alt="تشكيلة مول جوهرة العرب للملابس" width="1200" height="675" decoding="async" fetchpriority="high"
         class="w-full h-36 sm:h-60 object-cover opacity-55" />
       <div class="absolute inset-0 bg-gradient-to-l from-[#12161E]/92 via-[#12161E]/68 to-transparent flex items-center">
         <div class="p-4 sm:p-8 max-w-xl space-y-2 sm:space-y-3">
@@ -877,11 +877,12 @@ function renderBadges() {
       }
       empty.classList.add("hidden");
 
-      grid.innerHTML = list.map((p) => {
+      grid.innerHTML = list.map((p, idx) => {
         const availCount = (p.variants || []).filter((v) => v.stock_qty > 0).length;
         const isFav = state.favorites.has(p.id);
+        const loadingAttr = idx < 2 ? "" : ' loading="lazy"';
         const imgHtml = p.main_image_url
-          ? `<img src="${escapeHtml(p.main_image_url)}" alt="${escapeHtml(p.name_ar)}" width="640" height="640" loading="lazy" decoding="async" class="w-full h-56 object-cover group-hover:scale-103 transition duration-300" />`
+          ? `<img src="${escapeHtml(p.main_image_url)}" alt="${escapeHtml(p.name_ar)}" width="640" height="640"${loadingAttr} decoding="async" class="w-full h-56 object-cover group-hover:scale-103 transition duration-300" />`
           : `<div class="w-full h-56 bg-stone-200 flex items-center justify-center text-stone-500 text-sm font-bold">صورة المنتج</div>`;
 
         return `
