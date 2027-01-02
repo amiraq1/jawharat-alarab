@@ -16,6 +16,28 @@
   <meta property="og:url" content="https://jawharat-alarab.amnabd.com/" />
   <meta property="og:image" content="https://jawharat-alarab.amnabd.com/assets/hero.webp" />
   <meta name="theme-color" content="#12161E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "مول جوهرة العرب — فرع حي الوفاء",
+    "url": "https://jawharat-alarab.amnabd.com/",
+    "image": "https://jawharat-alarab.amnabd.com/assets/hero.webp",
+    "telephone": "+9647830960059",
+    "paymentAccepted": "نقداً عند الاستلام",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "حي الوفاء - شارع المطار",
+      "addressLocality": "النجف الأشرف",
+      "addressRegion": "النجف",
+      "addressCountry": "IQ"
+    },
+    "sameAs": ["https://www.tiktok.com/@jewelofthearabs"]
+  }
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     :root {
@@ -47,7 +69,7 @@
         <span id="statusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
         <span>فرع حي الوفاء — شارع المطار، النجف الأشرف • الدفع نقداً عند الاستلام</span>
       </div>
-      <span id="modeBadgeText" class="text-stone-300 font-semibold">وضع المعاينة المحلي</span>
+      <span id="modeBadgeText" class="hidden text-stone-300 font-semibold"></span>
     </div>
   </div>
 
@@ -138,6 +160,7 @@
             <button id="heroTrackBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-xs sm:text-sm transition">
               تتبّع طلباتي
             </button>
+            <a class="branch-whatsapp-link hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition" href="#" target="_blank" rel="noopener noreferrer">واتساب الفرع</a>
           </div>
         </div>
       </div>
@@ -215,6 +238,7 @@
         <div>النجف الأشرف • حي الوفاء • شارع المطار</div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
+        <a class="branch-whatsapp-link hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition" href="#" target="_blank" rel="noopener noreferrer">واتساب الفرع</a>
         <button id="footerReloadBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition">
           تحديث الكتالوج
         </button>
@@ -254,7 +278,7 @@
       </div>
       <form id="checkoutForm" class="p-5 space-y-4">
         <div id="previewNoticeBox" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs text-amber-900 font-bold">
-          وضع معاينة محلي فقط — لن يُرسل أي طلب فعلي إلى الفرع قبل تفعيل الربط الحي بـ Supabase.
+          وضع معاينة فقط — لن يُرسل أي طلب فعلي إلى الفرع قبل تفعيل المتجر الحي.
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -552,6 +576,20 @@
         .replace(/"/g, "&quot;");
     }
 
+    function fallbackProductImage(product) {
+      const name = String((product && product.name_ar) || "");
+      if (name.includes("بليزر")) return "assets/p1.webp";
+      if (name.includes("فستان")) return "assets/p2.webp";
+      if (name.includes("هودي") || name.includes("طقم")) return "assets/p3.webp";
+      if (name.includes("قميص") || name.includes("أوفرشيرت")) return "assets/p4.webp";
+      if (name.includes("معطف") || name.includes("عباية")) return "assets/p5.webp";
+      return "assets/hero.webp";
+    }
+
+    function resolveProductImage(product, variant) {
+      return (variant && variant.image_url) || (product && product.main_image_url) || fallbackProductImage(product);
+    }
+
     // Ignore any legacy ja_web_config in localStorage so untrusted storage cannot override endpoints.
     safeStore.remove("ja_web_config");
     const state = {
@@ -687,7 +725,8 @@
         state.selectedAreaId = state.deliveryAreas[0]?.id || "";
         outageBanner.classList.add("hidden");
         statusDot.className = "inline-block w-2 h-2 rounded-full bg-amber-400";
-        modeText.textContent = "وضع المعاينة المحلي — ربط Supabase";
+        modeText.textContent = "وضع المعاينة — لا تُرسل طلبات حقيقية";
+        modeText.classList.remove("hidden");
       syncCartWithCatalog();
         renderAll();
         return;
@@ -723,7 +762,8 @@
         state.deliveryAreas = areas || [];
         state.selectedAreaId = state.deliveryAreas[0]?.id || "";
         statusDot.className = "inline-block w-2 h-2 rounded-full bg-emerald-400";
-        modeText.textContent = "متصل حيّاً بـ Supabase ✓ (تعديل الإعدادات)";
+        modeText.textContent = "";
+        modeText.classList.add("hidden");
         showToast("تم تحميل الكتالوج الحي من فرع حي الوفاء");
       syncCartWithCatalog();
       } catch (err) {
@@ -737,7 +777,8 @@
         state.selectedAreaId = "";
         outageBanner.classList.remove("hidden");
         statusDot.className = "inline-block w-2 h-2 rounded-full bg-rose-500";
-        modeText.textContent = "تعذّر الاتصال الحي — الطلبات متوقفة";
+        modeText.textContent = "الطلبات متوقفة مؤقتًا";
+        modeText.classList.remove("hidden");
         showToast("تعذّر الاتصال بخادم المتجر، أعد المحاولة");
       } finally {
         loadingEl.classList.add("hidden");
@@ -753,7 +794,7 @@ function syncCartWithCatalog() {
     const v = p && (p.variants || []).find((x) => x.id === item.variantId);
     if (!v || v.stock_qty <= 0) return null;
     return { ...item, productNameAr: p.name_ar, unitPriceIqd: v.price_override_iqd || p.base_price_iqd,
-      maxStock: v.stock_qty, qty: Math.min(item.qty, v.stock_qty, 20) };
+      imageUrl: resolveProductImage(p, v), maxStock: v.stock_qty, qty: Math.min(item.qty, v.stock_qty, 20) };
   }).filter(Boolean);
   if (JSON.stringify(state.cart) === before) return;
   rotatePendingRequestIdIfSafe();
@@ -859,9 +900,7 @@ function renderBadges() {
       grid.innerHTML = list.map((p) => {
         const availCount = (p.variants || []).filter((v) => v.stock_qty > 0).length;
         const isFav = state.favorites.has(p.id);
-        const imgHtml = p.main_image_url
-          ? `<img src="${escapeHtml(p.main_image_url)}" alt="${escapeHtml(p.name_ar)}" width="640" height="640" loading="lazy" decoding="async" class="w-full h-56 object-cover group-hover:scale-103 transition duration-300" />`
-          : `<div class="w-full h-56 bg-stone-200 flex items-center justify-center text-stone-500 text-sm font-bold">صورة المنتج</div>`;
+        const imgHtml = `<img src="${escapeHtml(resolveProductImage(p))}" data-fallback-src="${escapeHtml(fallbackProductImage(p))}" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="${escapeHtml(p.name_ar)}" width="640" height="640" loading="lazy" decoding="async" class="w-full h-56 object-cover group-hover:scale-103 transition duration-300" />`;
 
         return `
           <article class="group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
@@ -909,7 +948,7 @@ function renderBadges() {
       if (!p) return;
       const selected = (p.variants || []).find((v) => v.id === state.activeVariantId);
       const price = (selected && selected.price_override_iqd) || p.base_price_iqd;
-      const img = (selected && selected.image_url) || p.main_image_url;
+      const img = resolveProductImage(p, selected);
 
       const variantsHtml = (p.variants || []).map((v) => {
         const isSel = v.id === state.activeVariantId;
@@ -933,7 +972,7 @@ function renderBadges() {
       document.getElementById("productModalBody").innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div class="rounded-2xl overflow-hidden bg-stone-100">
-            ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(p.name_ar)}" decoding="async" class="w-full h-64 sm:h-72 object-cover" />` : ""}
+            <img src="${escapeHtml(img)}" data-fallback-src="${escapeHtml(fallbackProductImage(p))}" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="${escapeHtml(p.name_ar)}" width="640" height="640" decoding="async" class="w-full h-64 sm:h-72 object-cover" />
           </div>
           <div class="flex flex-col justify-between gap-4">
             <div class="space-y-2.5">
@@ -986,7 +1025,7 @@ function renderBadges() {
           sizeLabel: variant.size_label,
           unitPriceIqd: variant.price_override_iqd || product.base_price_iqd,
           maxStock: variant.stock_qty,
-          imageUrl: variant.image_url || product.main_image_url,
+          imageUrl: resolveProductImage(product, variant),
           qty: 1
         });
       }
@@ -1028,7 +1067,7 @@ function renderBadges() {
         const atMax = item.qty >= Math.min(item.maxStock, 20);
         return `
           <div class="bg-white rounded-2xl p-3 border border-stone-200 flex items-center gap-3">
-            ${item.imageUrl ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.productNameAr)}" width="640" height="640" loading="lazy" decoding="async" class="w-16 h-16 rounded-xl object-cover shrink-0" />` : ""}
+            <img src="${escapeHtml(item.imageUrl || "assets/hero.webp")}" data-fallback-src="assets/hero.webp" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="${escapeHtml(item.productNameAr)}" width="640" height="640" loading="lazy" decoding="async" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="font-extrabold text-xs text-[#12161E] truncate">${escapeHtml(item.productNameAr)}</div>
               <div class="text-[11px] text-stone-500">${escapeHtml(item.colorNameAr)} • مقاس ${escapeHtml(item.sizeLabel)}</div>
@@ -1347,7 +1386,7 @@ function renderBadges() {
         body.innerHTML = favProducts.map((p) => `
           <div class="p-3 rounded-2xl border border-stone-200 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              ${p.main_image_url ? `<img src="${escapeHtml(p.main_image_url)}" alt="${escapeHtml(p.name_ar)}" loading="lazy" decoding="async" class="w-14 h-14 rounded-xl object-cover shrink-0" />` : ""}
+              <img src="${escapeHtml(resolveProductImage(p))}" data-fallback-src="${escapeHtml(fallbackProductImage(p))}" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="${escapeHtml(p.name_ar)}" width="640" height="640" loading="lazy" decoding="async" class="w-14 h-14 rounded-xl object-cover shrink-0" />
               <div class="min-w-0">
                 <div class="font-extrabold text-sm truncate">${escapeHtml(p.name_ar)}</div>
                 <div class="text-xs font-extrabold gold-text">${formatProductCardPrice(p)}</div>
@@ -1443,7 +1482,19 @@ function renderBadges() {
       }
     }
 
+    function renderBranchWhatsappLinks() {
+      const digits = String((state.branch && state.branch.whatsapp_phone) || "").replace(/\D/g, "");
+      const href = digits.length >= 10
+        ? `https://wa.me/${digits}?text=${encodeURIComponent("مرحبًا، أستفسر عن تشكيلة فرع حي الوفاء")}`
+        : "#";
+      document.querySelectorAll(".branch-whatsapp-link").forEach((link) => {
+        link.href = href;
+        link.classList.toggle("hidden", digits.length < 10);
+      });
+    }
+
     function renderAll() {
+      renderBranchWhatsappLinks();
       renderBadges();
       renderCategories();
       renderProducts();
