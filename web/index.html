@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>مول جوهرة العرب — فرع حي الوفاء | متجر الملابس الإلكتروني</title>
   <meta name="description" content="متجر مول جوهرة العرب للملابس — فرع حي الوفاء، النجف الأشرف. الدفع عند الاستلام والتوصيل السريع." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" />
+  <link rel="preconnect" href="https://gzabhpiglfabergznjoj.supabase.co" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="assets/cairo-v31-arabic.woff2" crossorigin />
   <link rel="canonical" href="https://jawharat-alarab.amnabd.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ar_IQ" />
@@ -38,8 +37,23 @@
     "sameAs": ["https://www.tiktok.com/@jewelofthearabs"]
   }
   </script>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
+    @font-face {
+      font-family: 'Cairo';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: swap;
+      src: url('assets/cairo-v31-arabic.woff2') format('woff2');
+      unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+    }
+    @font-face {
+      font-family: 'Cairo';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: swap;
+      src: url('assets/cairo-v31-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
     :root {
       --bg-cream: #FAF7F2;
       --ink-dark: #12161E;
@@ -47,7 +61,7 @@
       --emerald-ok: #0E7C5B;
     }
     body {
-      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
       background-color: var(--bg-cream);
       color: var(--ink-dark);
       overflow-x: hidden;
@@ -59,6 +73,7 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
   <link rel="stylesheet" href="mobile.css" />
+  <link rel="stylesheet" href="assets/tailwind.c99f100e.css" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -140,7 +155,7 @@
 
     <!-- Compact Mobile-First Hero Banner -->
     <section id="heroSection" class="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#12161E] text-white shadow-md">
-      <img src="assets/hero.webp" alt="تشكيلة مول جوهرة العرب للملابس" width="1200" height="675" decoding="async" fetchpriority="high"
+      <img src="assets/hero.webp" srcset="assets/hero-640.webp 640w, assets/hero-960.webp 960w, assets/hero.webp 1200w" sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1200px) calc(100vw - 2rem), 1120px" alt="تشكيلة مول جوهرة العرب للملابس" width="1200" height="675" decoding="async" fetchpriority="high"
         class="w-full h-36 sm:h-60 object-cover opacity-55" />
       <div class="absolute inset-0 bg-gradient-to-l from-[#12161E]/92 via-[#12161E]/68 to-transparent flex items-center">
         <div class="p-4 sm:p-8 max-w-xl space-y-2 sm:space-y-3">
@@ -205,8 +220,8 @@
         </div>
       </div>
 
-      <!-- Loading State -->
-      <div id="loadingBanner" role="status" aria-live="polite" class="hidden bg-white rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-500 font-semibold">
+      <!-- Loading State (visible immediately before JS to prevent CLS) -->
+      <div id="loadingBanner" role="status" aria-live="polite" class="bg-white rounded-2xl p-8 border border-stone-200 text-center text-sm text-stone-500 font-semibold">
         جاري تحميل تشكيلة فرع حي الوفاء...
         <div class="mobile-skeleton-grid" aria-hidden="true">
           <div class="mobile-skeleton-card"><div class="mobile-skeleton-image"></div><div class="mobile-skeleton-line"></div><div class="mobile-skeleton-line"></div></div>
@@ -716,6 +731,7 @@
 
       if (!isConfigLive()) {
         // Explicit unconfigured preview mode
+        loadingEl.classList.add("hidden");
         state.isLive = false;
         state.connectionFailed = false;
         state.branch = DEMO_DATA.branch;
@@ -735,6 +751,11 @@
       loadingEl.classList.remove("hidden");
       outageBanner.classList.add("hidden");
       try {
+        const categoriesPromise = supaFetch(
+          `/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`
+        );
+        categoriesPromise.catch(() => {});
+
         const branches = await supaFetch(
           `/rest/v1/branches?slug=eq.${encodeURIComponent(state.config.BRANCH_SLUG)}&is_active=eq.true&select=id,slug,name_ar,address_ar,whatsapp_phone`
         );
@@ -742,7 +763,7 @@
         const branch = branches[0];
 
         const [cats, prods, areas] = await Promise.all([
-          supaFetch(`/rest/v1/categories?is_active=eq.true&order=sort_order.asc&select=id,slug,name_ar`),
+          categoriesPromise,
           supaFetch(
             `/rest/v1/products?is_active=eq.true&product_variants.branch_id=eq.${encodeURIComponent(branch.id)}&product_variants.is_active=eq.true&order=is_featured.desc,created_at.desc&select=id,category_id,name_ar,description_ar,base_price_iqd,compare_at_price_iqd,badge_ar,main_image_url,is_featured,product_variants(id,branch_id,color_name_ar,color_hex,size_label,price_override_iqd,stock_qty,image_url,is_active)`
           ),
@@ -897,10 +918,11 @@ function renderBadges() {
       }
       empty.classList.add("hidden");
 
-      grid.innerHTML = list.map((p) => {
+      grid.innerHTML = list.map((p, idx) => {
         const availCount = (p.variants || []).filter((v) => v.stock_qty > 0).length;
         const isFav = state.favorites.has(p.id);
-        const imgHtml = `<img src="${escapeHtml(resolveProductImage(p))}" data-fallback-src="${escapeHtml(fallbackProductImage(p))}" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="${escapeHtml(p.name_ar)}" width="640" height="640" loading="lazy" decoding="async" class="w-full h-56 object-cover group-hover:scale-103 transition duration-300" />`;
+        const loadingAttr = idx < 2 ? "" : ' loading="lazy"';
+        const imgHtml = `<img src="${escapeHtml(resolveProductImage(p))}" data-fallback-src="${escapeHtml(fallbackProductImage(p))}" onerror="this.onerror=null;this.src=this.dataset.fallbackSrc" alt="${escapeHtml(p.name_ar)}" width="640" height="640"${loadingAttr} decoding="async" class="w-full h-56 object-cover group-hover:scale-103 transition duration-300" />`;
 
         return `
           <article class="group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
