@@ -79,6 +79,7 @@ header > div.md\:hidden { padding-inline: 0.75rem; padding-bottom: 0.75rem; }
 #categoryChips {
   width: 100%;
   min-width: 0;
+  min-height: 53px;
   padding-block: 0.15rem 0.4rem;
   scroll-padding-inline: 0.75rem;
   overscroll-behavior-inline: contain;
@@ -203,6 +204,9 @@ header > div.md\:hidden { padding-inline: 0.75rem; padding-bottom: 0.75rem; }
 footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); }
 
 @media (max-width: 639px) {
+  body > div:first-child {
+    min-height: 5rem;
+  }
   #openFavoritesBtn, #openOrdersBtn, #openCartBtn {
     width: 44px;
     height: 44px;

@@ -13,7 +13,7 @@
      CORS_ALLOWED_ORIGIN="https://jawharat-alarab.amnabd.com"
    supabase functions deploy place-order --no-verify-jwt
    ```
-3. **الواجهة على Cloudflare Pages:** ضع المفتاحين العامين (`SUPABASE_ANON_KEY` و`TURNSTILE_SITE_KEY`) في `DEFAULT_CONFIG` داخل `index.html`، وارفع ملفات الجذر (`index.html`, `mobile.css`, `assets/`, `manifest.webmanifest`, `robots.txt`, `sitemap.xml`, `_headers`) إلى Cloudflare Pages.
+3. **الواجهة على Cloudflare Pages:** ضع المفتاحين العامين (`SUPABASE_ANON_KEY` و`TURNSTILE_SITE_KEY`) في `DEFAULT_CONFIG` داخل `index.html` عند الرفع المباشر، **أو** انشر عبر Git integration / Wrangler مع ضبط متغيرات البيئة العامة (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TURNSTILE_SITE_KEY`) ليحقنها `functions/_middleware.js` في وقت التشغيل دون حفظها في Git (ملاحظة: Direct Upload لمجلد `web/` وحده لا يرفع مجلد `functions/` في جذر المستودع).
 
 ## بناء ملف Tailwind CSS الثابت
 عند تعديل أصناف Tailwind داخل `web/index.html` أعد بناء الملف المصغّر من جذر المستودع:

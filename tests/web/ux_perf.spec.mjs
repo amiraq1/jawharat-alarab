@@ -26,7 +26,13 @@ function startStaticServer() {
       return;
     }
     const ext = path.extname(fullPath);
-    const mime = ext === ".css" ? "text/css; charset=utf-8" : "application/octet-stream";
+    const mimes = {
+      ".css": "text/css; charset=utf-8",
+      ".webp": "image/webp",
+      ".woff2": "font/woff2",
+      ".webmanifest": "application/manifest+json"
+    };
+    const mime = mimes[ext] || "application/octet-stream";
     res.writeHead(200, { "Content-Type": mime });
     fs.createReadStream(fullPath).pipe(res);
   });
@@ -106,6 +112,109 @@ try {
     assert.ok(emptyText && emptyText.includes("تعذّر تحميل المنتجات"), `Expected failure state message, got: ${emptyText}`);
     await context.close();
     console.log("PASS: Offline/connection failure fail-closed outage banner");
+  }
+
+  // 3. Asset loading, fonts, hero srcset, CLS/LCP observers, interaction & multi-viewport RTL checks
+  {
+    const viewports = [
+      { name: "mobile-320", width: 320, height: 568 },
+      { name: "mobile-360", width: 360, height: 740 },
+      { name: "mobile-390", width: 390, height: 844 },
+      { name: "desktop-1280", width: 1280, height: 800 }
+    ];
+    for (const vp of viewports) {
+      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const page = await context.newPage();
+      const failedLocalRequests = [];
+      page.on("requestfailed", (req) => {
+        if (req.url().startsWith(url)) failedLocalRequests.push(req.url());
+      });
+      await page.route("https://mock.supabase.co/rest/v1/**", (route) => {
+        const u = route.request().url();
+        if (u.includes("/branches")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: BRANCH_ID, slug: "hay-al-wafaa", name_ar: "فرع حي الوفاء", address_ar: "النجف", whatsapp_phone: "9647800000000" }]) });
+        if (u.includes("/categories")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: CAT_ID, slug: "men", name_ar: "رجالي" }]) });
+        if (u.includes("/products")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
+          { id: PROD_ID, category_id: CAT_ID, name_ar: "جاكيت بليزر كاجوال", description_ar: "وصف", base_price_iqd: 65000, compare_at_price_iqd: null, badge_ar: null, main_image_url: "", is_featured: true, product_variants: [{ id: VAR_ID, branch_id: BRANCH_ID, color_name_ar: "كحلي", color_hex: "#1E293B", size_label: "L", price_override_iqd: null, stock_qty: 3, image_url: null, is_active: true }] },
+          { id: "00000000-0000-0000-0000-000000000013", category_id: CAT_ID, name_ar: "قميص قطن كلاسيك", description_ar: "وصف", base_price_iqd: 35000, compare_at_price_iqd: null, badge_ar: null, main_image_url: "", is_featured: false, product_variants: [{ id: "00000000-0000-0000-0000-000000000014", branch_id: BRANCH_ID, color_name_ar: "أبيض", color_hex: "#FFFFFF", size_label: "M", price_override_iqd: null, stock_qty: 4, image_url: null, is_active: true }] },
+          { id: "00000000-0000-0000-0000-000000000023", category_id: CAT_ID, name_ar: "بنطال قماش رسمي", description_ar: "وصف", base_price_iqd: 45000, compare_at_price_iqd: null, badge_ar: null, main_image_url: "", is_featured: false, product_variants: [{ id: "00000000-0000-0000-0000-000000000024", branch_id: BRANCH_ID, color_name_ar: "أسود", color_hex: "#111827", size_label: "L", price_override_iqd: null, stock_qty: 2, image_url: null, is_active: true }] }
+        ]) });
+        if (u.includes("/delivery_areas")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: AREA_ID, name_ar: "حي الوفاء", fee_iqd: 2000 }]) });
+        return route.fulfill({ status: 404, body: "[]" });
+      });
+
+      await page.addInitScript(() => {
+        window.__cls = 0;
+        window.__clsSources = [];
+        window.__lcp = 0;
+        try {
+          new PerformanceObserver((list) => {
+            for (const e of list.getEntries()) {
+              if (!e.hadRecentInput) {
+                window.__cls += e.value;
+                window.__clsSources.push({
+                  value: +e.value.toFixed(4),
+                  nodes: (e.sources || []).map((s) => s.node ? (s.node.id || s.node.tagName) : "unknown")
+                });
+              }
+            }
+          }).observe({ type: "layout-shift", buffered: true });
+          new PerformanceObserver((list) => {
+            const entries = list.getEntries();
+            if (entries.length) window.__lcp = entries[entries.length - 1].startTime;
+          }).observe({ type: "largest-contentful-paint", buffered: true });
+        } catch {}
+      });
+
+      await page.goto(url, { waitUntil: "networkidle" });
+      await page.waitForSelector(`[data-open-product="${PROD_ID}"]`);
+      const perf = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const cairoLoaded = [...document.fonts].some((f) => f.family === "Cairo" && f.status === "loaded");
+        const hero = document.querySelector("#heroSection img");
+        const cssSheets = [...document.styleSheets].filter((s) => s.href && s.href.includes(".css"));
+        return {
+          cairoLoaded,
+          heroLoaded: Boolean(hero && hero.complete && hero.naturalWidth > 0),
+          heroCurrentSrc: hero ? hero.currentSrc : "",
+          cssCount: cssSheets.length,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          cls: window.__cls,
+          clsSources: window.__clsSources,
+          lcp: Math.round(window.__lcp)
+        };
+      });
+
+      await assert.doesNotReject(async () => {
+        assert.equal(failedLocalRequests.length, 0, `Failed local requests on ${vp.name}: ${failedLocalRequests.join(", ")}`);
+        assert.ok(perf.cairoLoaded, `Cairo font did not load on ${vp.name}`);
+        assert.ok(perf.heroLoaded, `Hero image failed to load on ${vp.name}`);
+        assert.ok(perf.cssCount >= 2, `Expected at least 2 CSS stylesheets (mobile.css + tailwind), got ${perf.cssCount}`);
+        assert.ok(perf.scrollWidth <= perf.innerWidth + 1, `Horizontal overflow on ${vp.name}: ${perf.scrollWidth} > ${perf.innerWidth}`);
+        assert.ok(perf.cls <= 0.1, `CLS budget exceeded on ${vp.name}: ${perf.cls} sources=${JSON.stringify(perf.clsSources)}`);
+      });
+
+      if (vp.width <= 390) {
+        assert.ok(perf.heroCurrentSrc.includes("hero-640.webp"), `Expected hero-640.webp on ${vp.name}, got ${perf.heroCurrentSrc}`);
+      }
+
+      // Test in-place favorite toggle does not recreate product article node, and debounced search filters cleanly
+      if (vp.width === 390) {
+        await page.evaluate(() => {
+          window.__firstArticleRef = document.querySelector("#productGrid article");
+        });
+        await page.click(`[data-toggle-fav="${PROD_ID}"]`);
+        const sameNode = await page.evaluate(() => window.__firstArticleRef === document.querySelector("#productGrid article"));
+        assert.ok(sameNode, "Favorite toggle should update heart button in-place without rebuilding #productGrid");
+
+        await page.fill("#searchInputMobile", "غير_موجود");
+        await page.waitForSelector("#emptyState:not(.hidden)", { timeout: 2000 });
+        await page.fill("#searchInputMobile", "");
+        await page.waitForSelector(`[data-open-product="${PROD_ID}"]`, { timeout: 2000 });
+      }
+      await context.close();
+    }
+    console.log("PASS: Multi-viewport (320/360/390/1280) assets, Cairo font, hero srcset, CLS<=0.1 & in-place fav/search");
   }
 } finally {
   await browser.close();
