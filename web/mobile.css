@@ -64,6 +64,10 @@ header > div.md\:hidden { padding-inline: 0.75rem; padding-bottom: 0.75rem; }
 #heroSection h1 { max-width: 17ch; font-size: clamp(1.55rem, 6vw, 2.4rem); line-height: 1.45; }
 #heroSection p { max-width: 48ch; font-size: clamp(0.8rem, 2.8vw, 0.92rem); line-height: 1.75; }
 #heroSection button { min-height: 44px; }
+/* Reserve the WhatsApp row so its late appearance cannot shift the hero (CLS). */
+.hero-actions { min-height: 6rem; align-content: flex-start; }
+.hero-actions .branch-whatsapp-link { min-height: 44px; display: inline-flex; align-items: center; }
+.hero-actions .branch-whatsapp-link.hidden { display: none; }
 
 #trustStrip {
   display: flex;
@@ -79,6 +83,7 @@ header > div.md\:hidden { padding-inline: 0.75rem; padding-bottom: 0.75rem; }
 #categoryChips {
   width: 100%;
   min-width: 0;
+  min-height: 53px;
   padding-block: 0.15rem 0.4rem;
   scroll-padding-inline: 0.75rem;
   overscroll-behavior-inline: contain;
@@ -203,6 +208,14 @@ header > div.md\:hidden { padding-inline: 0.75rem; padding-bottom: 0.75rem; }
 footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); }
 
 @media (max-width: 639px) {
+  body > div:first-child {
+    height: 5rem;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  body > div:first-child > div { width: 100%; }
+  header { height: 7.8125rem; overflow: hidden; }
   #openFavoritesBtn, #openOrdersBtn, #openCartBtn {
     width: 44px;
     height: 44px;
@@ -229,6 +242,8 @@ footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); }
   #heroSection, #heroSection > img, #heroSection > div { min-height: 17rem; }
   #heroSection > div > div > div:last-child { align-items: stretch; flex-direction: column; }
   #heroSection > div > div > div:last-child button { width: 100%; }
+  .hero-actions { min-height: 9.25rem; }
+  .hero-actions .branch-whatsapp-link { width: 100%; justify-content: center; }
   .mobile-skeleton-grid, #productGrid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 360px) { #productGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
