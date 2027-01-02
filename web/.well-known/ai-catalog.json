@@ -1,0 +1,29 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:jawharat-alarab.amnabd.com:store:catalog",
+      "displayName": "جوهرة العرب — متجر الملابس",
+      "type": "text/html",
+      "url": "https://jawharat-alarab.amnabd.com/",
+      "description": "Modest women's clothing store in Hay Al-Wafaa, Najaf, Iraq. Cash on delivery.",
+      "representativeQueries": [
+        "What modest dresses does Jawharat Al-Arab sell and at what price?",
+        "How do I order clothing for delivery in Najaf?",
+        "ما منتجات جوهرة العرب وأسعارها؟"
+      ],
+      "capabilities": ["catalog", "ordering", "cash-on-delivery"]
+    },
+    {
+      "identifier": "urn:air:jawharat-alarab.amnabd.com:store:llms",
+      "displayName": "جوهرة العرب — llms.txt",
+      "type": "text/markdown",
+      "url": "https://jawharat-alarab.amnabd.com/llms.txt",
+      "description": "Machine-readable store summary for AI agents.",
+      "representativeQueries": [
+        "Summarize Jawharat Al-Arab store products and prices",
+        "لخّص منتجات متجر جوهرة العرب"
+      ]
+    }
+  ]
+}
